@@ -344,7 +344,9 @@ def main():
 
         if previo is None and primera_ejecucion and not cfg.get("primera_vez_publicar_existentes", False):
             log("  (primera vez que lo veo: guardo los inscritos actuales sin publicar)")
-            estado["campeonatos"][cid] = {"titulo": camp["titulo"], "inscritos": sorted(actuales)}
+            estado["campeonatos"][cid] = {
+                "titulo": camp["titulo"], "inscritos": sorted(actuales),
+                "nombres": {k: {"piloto": p["piloto"], "coche": p["coche"]} for k, p in actuales.items()}}
             continue
 
         conocidos = set((previo or {}).get("inscritos", []))
