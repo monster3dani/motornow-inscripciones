@@ -5,13 +5,88 @@
       "nombres": {},
       "titulo": "F1 MOTORNOW"
     },
-    "b6c570d1-b8c0-411d-b36a-8712afbe550f": {
+    "849bc665-62ad-49e4-8ac0-b678acb33748": {
       "inscritos": [],
       "nombres": {},
+      "titulo": "DTM SERIES (MOTORNOW)"
+    },
+    "b6c570d1-b8c0-411d-b36a-8712afbe550f": {
+      "inscritos": [
+        "dani martinez|formula americas 2020"
+      ],
+      "nombres": {
+        "dani martinez|formula americas 2020": {
+          "coche": "Formula Americas 2020",
+          "piloto": "Dani Martinez"
+        }
+      },
       "titulo": "FAM SERIES (MOTORNOW)"
+    },
+    "ef74ccfe-1d0b-4cc4-9626-bf7e3a9cdaba": {
+      "inscritos": [
+        "arnau bardina|genesis gmr-001 lmdh 2026",
+        "cesar matarin|genesis gmr-001 lmdh 2026",
+        "dani martinez|aston martin valkyrie '25 - lmdh",
+        "eric fructuoso|acf hy - cadillac v-series r lmdh 2023",
+        "fali|acf hy - porsche 963 lmdh 2023",
+        "fernando moron|acf hy - bmw m hybrid v8 lmdh 2024",
+        "hugo gómez|aston martin valkyrie '25 - lmdh",
+        "iker|toyota tr010 lmh 2026",
+        "jose fructuoso|acf hy - cadillac v-series r lmdh 2023",
+        "jose ramón garcía|toyota tr010 lmh 2026",
+        "víctor gabriel|acf hy - ferrari 499p lmh 2023"
+      ],
+      "nombres": {
+        "arnau bardina|genesis gmr-001 lmdh 2026": {
+          "coche": "Genesis GMR-001 LMDh 2026",
+          "piloto": "Arnau Bardina"
+        },
+        "cesar matarin|genesis gmr-001 lmdh 2026": {
+          "coche": "Genesis GMR-001 LMDh 2026",
+          "piloto": "Cesar Matarin"
+        },
+        "dani martinez|aston martin valkyrie '25 - lmdh": {
+          "coche": "Aston Martin Valkyrie '25 - LMDh",
+          "piloto": "Dani Martinez"
+        },
+        "eric fructuoso|acf hy - cadillac v-series r lmdh 2023": {
+          "coche": "ACF HY - Cadillac V-Series R LMDh 2023",
+          "piloto": "Eric Fructuoso"
+        },
+        "fali|acf hy - porsche 963 lmdh 2023": {
+          "coche": "ACF HY - Porsche 963 LMDh 2023",
+          "piloto": "Fali"
+        },
+        "fernando moron|acf hy - bmw m hybrid v8 lmdh 2024": {
+          "coche": "ACF HY - BMW M Hybrid V8 LMDh 2024",
+          "piloto": "Fernando Moron"
+        },
+        "hugo gómez|aston martin valkyrie '25 - lmdh": {
+          "coche": "Aston Martin Valkyrie '25 - LMDh",
+          "piloto": "Hugo Gómez"
+        },
+        "iker|toyota tr010 lmh 2026": {
+          "coche": "Toyota TR010 LMH 2026",
+          "piloto": "Iker"
+        },
+        "jose fructuoso|acf hy - cadillac v-series r lmdh 2023": {
+          "coche": "ACF HY - Cadillac V-Series R LMDh 2023",
+          "piloto": "Jose Fructuoso"
+        },
+        "jose ramón garcía|toyota tr010 lmh 2026": {
+          "coche": "Toyota TR010 LMH 2026",
+          "piloto": "Jose Ramón garcía"
+        },
+        "víctor gabriel|acf hy - ferrari 499p lmh 2023": {
+          "coche": "ACF HY - Ferrari 499P LMH 2023",
+          "piloto": "Víctor Gabriel"
+        }
+      },
+      "titulo": "MP-H ELITE SERIES (MOTORNOW)"
     }
   },
   "servidores_vistos": [
+    "https://es3.assettohosting.com:50834",
     "https://es3.assettohosting.com:50835"
   ],
   "ultimo_dia_revisado": "2026-12-21"
