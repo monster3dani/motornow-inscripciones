@@ -6,17 +6,14 @@
       "titulo": "F1 MOTORNOW"
     },
     "b6c570d1-b8c0-411d-b36a-8712afbe550f": {
-      "inscritos": [
-        "dani martinez|formula americas 2020"
-      ],
-      "nombres": {
-        "dani martinez|formula americas 2020": {
-          "coche": "Formula Americas 2020",
-          "piloto": "Dani Martinez"
-        }
-      },
+      "inscritos": [],
+      "nombres": {},
       "titulo": "FAM SERIES (MOTORNOW)"
     }
   },
+  "servidores_vistos": [
+    "https://es3.assettohosting.com:50834",
+    "https://es3.assettohosting.com:50835"
+  ],
   "ultimo_dia_revisado": "2026-12-21"
 }
