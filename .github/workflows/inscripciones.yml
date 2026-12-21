@@ -23,8 +23,12 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Preparar
+        run: pip install --quiet websocket-client
+
       - name: Revisar inscripciones
         env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           WEBHOOK_INSCRIPCIONES: ${{ secrets.WEBHOOK_INSCRIPCIONES }}
           WEBHOOK_F1: ${{ secrets.WEBHOOK_F1 }}
           WEBHOOK_INDYCAR: ${{ secrets.WEBHOOK_INDYCAR }}

@@ -60,6 +60,23 @@ en el canal de IndyCar. Si quieres que no espere, pulsa otra vez **Run workflow*
 
 ---
 
+---
+
+## El bot: cada ficha a su canal
+
+Con el secreto `DISCORD_BOT_TOKEN`, el programa mira los canales de la categoría
+**[INSCRIPCIONES]** de Discord y publica cada ficha en el canal que encaje:
+
+1. **Por el mod:** si el nombre del canal contiene el nombre del coche.
+   Ejemplo: coche "Formula Americas 2020" → canal `indycar-formula-americas-2020`.
+2. **Por el campeonato:** si alguna palabra del canal está en el nombre del campeonato.
+   Ejemplo: "DTM SERIES (MOTORNOW)" → canal `dtm-2015`.
+   ("formula-1" y "F1" cuentan como lo mismo.)
+3. **Si no encaja ninguno**, va a `inscribete`. Si el bot no puede escribir en un canal,
+   usa el webhook general, para que no se pierda ninguna ficha.
+
+Para un tipo de campeonato nuevo basta con crear su canal dentro de [INSCRIPCIONES].
+
 ## Si algo falla
 - **Sale en rojo ❌:** abre la ejecución y mira las líneas con `!`.
   - *"No se pudo leer..." con un error de certificado (SSL):* en Settings →

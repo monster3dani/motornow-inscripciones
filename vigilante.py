@@ -17,6 +17,7 @@ import json
 import os
 import re
 import ssl
+import unicodedata  # noqa: F401
 import sys
 import time
 import urllib.error
@@ -277,6 +278,149 @@ def ficha_baja(camp, p, canal, total):
     }
 
 
+
+# ---------------------------------------------------------------- bot de Discord
+API = os.environ.get("DISCORD_API", "https://discord.com/api/v10")
+PALABRAS_VACIAS = {"inscripciones", "inscripcion", "inscribete", "inscribirse", "series", "serie",
+                   "motornow", "mn", "campeonato", "championship", "de", "la", "el", "los", "las"}
+
+
+def normalizar(texto):
+    import unicodedata
+    t = unicodedata.normalize("NFKD", texto or "").encode("ascii", "ignore").decode().lower()
+    t = re.sub(r"formula[\s_-]*1\b|formula[\s_-]*one\b", " f1 ", t)
+    return " " + " ".join(re.sub(r"[^a-z0-9]+", " ", t).split()) + " "
+
+
+def puntuar_canal(nombre_canal, titulo, coche):
+    """Cuánto encaja un canal con un campeonato y un coche. 0 = nada."""
+    canal = normalizar(nombre_canal)
+    palabras = [w for w in canal.split() if w not in PALABRAS_VACIAS]
+    if not palabras:
+        return 0
+    nc = normalizar(coche)
+    if len(nc.strip()) >= 3 and nc in canal:
+        return 1000 + len(nc)                       # el mod está en el nombre del canal
+    t = set(normalizar(titulo).split())
+    utiles = [w for w in palabras if len(w) >= 2 and not w.isdigit()]
+    aciertos = sum(1 for w in utiles if w in t)
+    # a igualdad, gana el canal con menos palabras de sobra
+    return aciertos * 10 - (len(palabras) - aciertos) * 0.1 if aciertos else 0
+
+
+class Discord:
+    """Publica con el bot (elige el canal) o, si no hay bot, con el webhook general."""
+
+    def __init__(self, cfg, estado):
+        self.cfg = cfg
+        self.estado = estado
+        self.token = os.environ.get("DISCORD_BOT_TOKEN", "").strip()
+        self.webhook = os.environ.get("WEBHOOK_INSCRIPCIONES", "").strip()
+        self.canales = None       # [(id, nombre)] de la categoría de inscripciones
+        self.general = None       # id del canal general (inscribete)
+
+    def _api(self, metodo, ruta, datos=None):
+        cuerpo = json.dumps(datos).encode() if datos is not None else None
+        for _ in range(5):
+            req = urllib.request.Request(API + ruta, data=cuerpo, method=metodo, headers={
+                "Authorization": f"Bot {self.token}", "User-Agent": UA,
+                "Content-Type": "application/json"})
+            try:
+                with urllib.request.urlopen(req, timeout=30) as r:
+                    texto = r.read().decode()
+                    return json.loads(texto) if texto else {}
+            except urllib.error.HTTPError as e:
+                if e.code == 429:
+                    try:
+                        espera = float(json.loads(e.read()).get("retry_after", 2))
+                    except Exception:  # noqa: BLE001
+                        espera = 2
+                    time.sleep(espera + 0.5)
+                    continue
+                raise RuntimeError(f"Discord {e.code}: {e.read()[:300]!r}")
+        raise RuntimeError("Discord no responde (demasiadas peticiones)")
+
+    def _conectar_una_vez(self):
+        """Discord pide que un bot se conecte al menos una vez antes de escribir."""
+        if self.estado.get("bot_conectado"):
+            return
+        try:
+            import websocket  # paquete websocket-client
+        except ImportError:
+            log("  (no está websocket-client; me salto la conexión inicial del bot)")
+            return
+        try:
+            ws = websocket.create_connection("wss://gateway.discord.gg/?v=10&encoding=json", timeout=20)
+            json.loads(ws.recv())  # hello
+            ws.send(json.dumps({"op": 2, "d": {"token": self.token, "intents": 1,
+                                                "properties": {"os": "linux", "browser": "motornow",
+                                                               "device": "motornow"}}}))
+            for _ in range(10):
+                msg = json.loads(ws.recv())
+                if msg.get("t") == "READY":
+                    self.estado["bot_conectado"] = True
+                    log("  Bot conectado a Discord por primera vez ✔")
+                    break
+            ws.close()
+        except Exception as e:  # noqa: BLE001
+            log(f"  ! No pude hacer la conexión inicial del bot: {e}")
+
+    def _cargar_canales(self):
+        if self.canales is not None:
+            return
+        self.canales = []
+        self._conectar_una_vez()
+        servidor = str(self.cfg.get("discord_servidor_id") or os.environ.get("DISCORD_SERVIDOR_ID", "")).strip()
+        if not servidor:
+            guilds = self._api("GET", "/users/@me/guilds")
+            if len(guilds) != 1:
+                raise RuntimeError("El bot está en varios servidores: pon discord_servidor_id en config.json")
+            servidor = guilds[0]["id"]
+        todos = self._api("GET", f"/guilds/{servidor}/channels")
+        nombre_cat = normalizar(self.cfg.get("categoria_inscripciones", "INSCRIPCIONES")).strip()
+        cats = {c["id"] for c in todos if c.get("type") == 4 and nombre_cat in normalizar(c["name"])}
+        nombre_general = normalizar(self.cfg.get("canal_general", "inscribete")).strip()
+        for c in todos:
+            if c.get("type") not in (0, 5):
+                continue
+            if c.get("parent_id") in cats:
+                self.canales.append((c["id"], c["name"]))
+                if nombre_general and nombre_general in normalizar(c["name"]):
+                    self.general = c["id"]
+        log(f"  Canales de inscripciones: {', '.join(n for _, n in self.canales) or 'ninguno'}")
+
+    def destino(self, camp, piloto):
+        """Devuelve (id_canal, nombre) o (None, motivo)."""
+        if not self.token:
+            return None, "webhook general"
+        self._cargar_canales()
+        mejor, puntos = None, 0
+        for cid, nombre in self.canales:
+            if cid == self.general:
+                continue
+            pts = puntuar_canal(nombre, camp["titulo"], piloto.get("coche", ""))
+            if pts > puntos:
+                mejor, puntos = (cid, nombre), pts
+        if mejor:
+            return mejor
+        if self.general:
+            return self.general, "canal general"
+        return None, "webhook general"
+
+    def enviar(self, payload, canal_id):
+        if canal_id and self.token:
+            datos = {k: v for k, v in payload.items() if k != "username"}
+            try:
+                self._api("POST", f"/channels/{canal_id}/messages", datos)
+                time.sleep(1.0)
+                return True
+            except Exception as e:  # noqa: BLE001
+                log(f"  ! El bot no pudo publicar ({e}); pruebo con el webhook")
+        if self.webhook:
+            return enviar_discord(self.webhook, payload)
+        log("  ! No hay bot ni webhook configurados: no publico")
+        return False
+
 # ---------------------------------------------------------------- principal
 def cargar_json(ruta, defecto):
     try:
@@ -329,6 +473,7 @@ def main():
                if re.search(UUID_RE, x)}
     log(f"Servidores: {len(servidores)} · campeonatos encontrados: {len(lista)}")
 
+    discord = Discord(cfg, estado)
     errores = 0
     for base, cid in lista:
         if cid in ignorar:
@@ -345,14 +490,9 @@ def main():
             log(f"- {camp['titulo']}: sin inscripción abierta, lo ignoro")
             continue
 
-        canal = elegir_canal(camp["titulo"], cfg)
-        # Si el canal propio no tiene webhook, todo va al canal general de inscripciones
-        webhook = os.environ.get(canal["webhook"], "") if canal else ""
-        if not webhook:
-            webhook = os.environ.get("WEBHOOK_INSCRIPCIONES", "")
+        canal = elegir_canal(camp["titulo"], cfg)  # emoji y color de la ficha
         actuales = {clave(p): p for p in camp["inscritos"]}
-        log(f"- {camp['titulo']} → canal {canal['nombre'] if canal else '?'}: "
-            f"{len(actuales)} inscritos, {camp['libres']} libres")
+        log(f"- {camp['titulo']}: {len(actuales)} inscritos, {camp['libres']} libres")
 
         nuevo_sin_publicar = primera_ejecucion or base in servidores_nuevos
         if previo is None and nuevo_sin_publicar and not cfg.get("primera_vez_publicar_existentes", False):
@@ -369,26 +509,25 @@ def main():
         publicados = set(conocidos)
         total = len(actuales)
         for p in nuevos:
-            log(f"  + alta: {p['piloto']} ({p['coche']} / {p['skin']})")
-            if simulacion:
-                ok = True
-            elif not webhook:
-                log("  ! Falta el secreto WEBHOOK_INSCRIPCIONES: no publico")
-                ok = False
-            else:
-                ok = enviar_discord(webhook, ficha_alta(camp, p, canal, total))
+            try:
+                dest, nombre_dest = discord.destino(camp, p)
+            except Exception as e:  # noqa: BLE001
+                log(f"  ! No pude leer los canales de Discord: {e}")
+                dest, nombre_dest = None, "webhook general"
+            log(f"  + alta: {p['piloto']} ({p['coche']} / {p['skin']}) → {nombre_dest}")
+            ok = True if simulacion else discord.enviar(ficha_alta(camp, p, canal, total), dest)
             if ok:
                 publicados.add(clave(p))
         for k in bajas:
             piloto, coche = (k.split("|", 1) + [""])[:2]
             datos = (previo or {}).get("nombres", {}).get(k, {"piloto": piloto, "coche": coche})
-            log(f"  - baja: {datos['piloto']}")
-            if simulacion:
-                ok = True
-            elif not webhook:
-                ok = False
-            else:
-                ok = enviar_discord(webhook, ficha_baja(camp, datos, canal, total))
+            try:
+                dest, nombre_dest = discord.destino(camp, datos)
+            except Exception as e:  # noqa: BLE001
+                log(f"  ! No pude leer los canales de Discord: {e}")
+                dest, nombre_dest = None, "webhook general"
+            log(f"  - baja: {datos['piloto']} → {nombre_dest}")
+            ok = True if simulacion else discord.enviar(ficha_baja(camp, datos, canal, total), dest)
             if ok:
                 publicados.discard(k)
 
