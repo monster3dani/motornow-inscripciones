@@ -1,6 +1,7 @@
 {
   "servidores": [
-    "https://es3.assettohosting.com:50835"
+    "https://es3.assettohosting.com:50835",
+    "https://es3.assettohosting.com:50834"
   ],
 
   "campeonatos_extra": [],
