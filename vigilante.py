@@ -296,7 +296,8 @@ def main():
     cfg = cargar_json(CONFIG, None)
     if not cfg:
         sys.exit("Falta config.json")
-    base = cfg["servidor"].rstrip("/")
+    servidores = cfg.get("servidores") or [cfg["servidor"]]
+    servidores = [x.rstrip("/") for x in servidores if x]
     estado = cargar_json(ESTADO, {"campeonatos": {}})
     estado.setdefault("campeonatos", {})
     # La primera vez que se usa el programa no se publica lo que ya había.
@@ -304,21 +305,26 @@ def main():
     primera_ejecucion = not estado["campeonatos"] and "ultimo_dia_revisado" not in estado
     simulacion = os.environ.get("SIMULACION") == "1"
 
-    try:
-        ids = descubrir_campeonatos(base)
-    except Exception as e:  # noqa: BLE001
-        log(f"! No pude leer la lista de campeonatos: {e}")
-        ids = []
-    for cid in cfg.get("campeonatos_extra", []):
-        m = re.search(UUID_RE, cid)
-        if m and m.group(0) not in ids:
-            ids.append(m.group(0))
+    lista = []  # (servidor, id)
+    for base in servidores:
+        try:
+            for cid in descubrir_campeonatos(base):
+                lista.append((base, cid))
+        except Exception as e:  # noqa: BLE001
+            log(f"! No pude leer la lista de campeonatos de {base}: {e}")
+    for extra in cfg.get("campeonatos_extra", []):
+        m = re.search(UUID_RE, extra)
+        if not m:
+            continue
+        base = extra.split("/championship/")[0].rstrip("/") if "/championship/" in extra else servidores[0]
+        if (base, m.group(0)) not in lista:
+            lista.append((base, m.group(0)))
     ignorar = {re.search(UUID_RE, x).group(0) for x in cfg.get("campeonatos_ignorados", [])
                if re.search(UUID_RE, x)}
-    log(f"Campeonatos encontrados: {len(ids)}")
+    log(f"Servidores: {len(servidores)} · campeonatos encontrados: {len(lista)}")
 
     errores = 0
-    for cid in ids:
+    for base, cid in lista:
         if cid in ignorar:
             continue
         try:
@@ -389,7 +395,7 @@ def main():
     # Marca diaria: mantiene vivo el repositorio para que GitHub no pare el horario
     estado["ultimo_dia_revisado"] = dt.date.today().isoformat()
     guardar_estado(estado)
-    if errores and errores == len(ids):
+    if errores and errores == len(lista):
         sys.exit(1)
 
 

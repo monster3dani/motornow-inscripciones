@@ -74,6 +74,9 @@ en el canal de IndyCar. Si quieres que no espere, pulsa otra vez **Run workflow*
   dentro de `"campeonatos_ignorados"` en `config.json`.
 
 ## Cambiar cosas (desde la web de GitHub, con el lápiz ✏️ de `config.json`)
+- **Añadir otro servidor:** pon su dirección en la lista `"servidores"`, entre comillas
+  y separada por una coma. Ejemplo:
+  `"servidores": ["https://es3.assettohosting.com:50835", "https://es3.assettohosting.com:50836"]`
 - `"avisar_bajas": false` → deja de publicar las bajas.
 - `"palabras"` → las palabras del nombre del campeonato que lo mandan a ese canal.
 - Para **un tipo de campeonato nuevo** (por ejemplo, GT-M): copia un bloque de
