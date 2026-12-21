@@ -1,0 +1,22 @@
+{
+  "campeonatos": {
+    "532557d3-df77-4089-a655-bb5959813772": {
+      "inscritos": [],
+      "nombres": {},
+      "titulo": "F1 MOTORNOW"
+    },
+    "b6c570d1-b8c0-411d-b36a-8712afbe550f": {
+      "inscritos": [
+        "dani martinez|formula americas 2020"
+      ],
+      "nombres": {
+        "dani martinez|formula americas 2020": {
+          "coche": "Formula Americas 2020",
+          "piloto": "Dani Martinez"
+        }
+      },
+      "titulo": "FAM SERIES (MOTORNOW)"
+    }
+  },
+  "ultimo_dia_revisado": "2026-12-21"
+}
