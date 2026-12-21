@@ -1,0 +1,392 @@
+#!/usr/bin/env python3
+"""
+Vigilante de inscripciones MotorNow
+-----------------------------------
+Mira los campeonatos del servidor ACSM y publica en Discord cada piloto
+que se inscribe (y, si se quiere, cada baja).
+
+- Descubre solo los campeonatos desde la página /championships.
+- Elige el canal de Discord según el nombre del campeonato (config.json).
+- Recuerda lo ya publicado en estado.json para no repetir.
+
+No necesita instalar nada: solo Python 3.
+"""
+import datetime as dt
+import html
+import json
+import os
+import re
+import ssl
+import sys
+import time
+import urllib.error
+import urllib.request
+from html.parser import HTMLParser
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+CONFIG = os.path.join(AQUI, "config.json")
+ESTADO = os.path.join(AQUI, "estado.json")
+UA = "MotorNow-Inscripciones/1.0 (+https://motornow.net)"
+UUID_RE = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+
+
+def log(*a):
+    print(*a, flush=True)
+
+
+# ---------------------------------------------------------------- red
+def descargar(url, intentos=3):
+    ctx = ssl.create_default_context()
+    if os.environ.get("SIN_VERIFICAR_SSL") == "1":
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE
+    ultimo = None
+    for i in range(intentos):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": UA})
+            with urllib.request.urlopen(req, timeout=30, context=ctx) as r:
+                return r.read().decode("utf-8", "replace")
+        except Exception as e:  # noqa: BLE001
+            ultimo = e
+            time.sleep(3 * (i + 1))
+    raise RuntimeError(f"No se pudo leer {url}: {ultimo}")
+
+
+def enviar_discord(webhook, payload):
+    datos = json.dumps(payload).encode("utf-8")
+    for _ in range(5):
+        req = urllib.request.Request(
+            webhook, data=datos, method="POST",
+            headers={"Content-Type": "application/json", "User-Agent": UA})
+        try:
+            with urllib.request.urlopen(req, timeout=30):
+                time.sleep(1.2)  # Discord: no ir demasiado rápido
+                return True
+        except urllib.error.HTTPError as e:
+            if e.code == 429:  # demasiadas peticiones, esperar lo que pida
+                try:
+                    espera = float(json.loads(e.read()).get("retry_after", 2))
+                except Exception:  # noqa: BLE001
+                    espera = 2
+                time.sleep(espera + 0.5)
+                continue
+            log(f"  ! Discord respondió {e.code}: {e.read()[:200]!r}")
+            return False
+        except Exception as e:  # noqa: BLE001
+            log(f"  ! Error enviando a Discord: {e}")
+            time.sleep(3)
+    return False
+
+
+# ---------------------------------------------------------------- lectura de la página
+class LectorCampeonato(HTMLParser):
+    """Saca de la página del campeonato: título, si la inscripción está abierta,
+    y las tablas de la pestaña Entrants y Registrations."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.titulo = ""
+        self.inscripcion_abierta = False
+        self.tablas = {"entrants": [], "registrations": []}
+        self.cabeceras = {"entrants": [], "registrations": []}
+        self.libres = {"entrants": None, "registrations": None}
+        self._pila_div = []          # id de cada div abierto
+        self._en_h1 = False
+        self._seccion = None
+        self._en_th = False
+        self._en_td = False
+        self._fila = None
+        self._celda = ""
+        self._colspan = False
+
+    def _seccion_actual(self):
+        for d in reversed(self._pila_div):
+            if d in ("entrants", "registrations"):
+                return d
+        return None
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "div":
+            self._pila_div.append(a.get("id") or "")
+        elif tag == "h1" and not self.titulo:
+            self._en_h1 = True
+        elif tag == "a" and re.search(r"/sign-up", a.get("href") or ""):
+            self.inscripcion_abierta = True
+        elif tag == "tr":
+            self._seccion = self._seccion_actual()
+            self._fila = [] if self._seccion else None
+        elif tag == "th" and self._seccion:
+            self._en_th, self._celda = True, ""
+        elif tag == "td" and self._fila is not None:
+            self._en_td, self._celda = True, ""
+            self._colspan = "colspan" in a
+
+    def handle_endtag(self, tag):
+        if tag == "div" and self._pila_div:
+            self._pila_div.pop()
+        elif tag == "h1":
+            self._en_h1 = False
+        elif tag == "th" and self._en_th:
+            self._en_th = False
+            self.cabeceras[self._seccion].append(limpiar(self._celda))
+        elif tag == "td" and self._en_td:
+            self._en_td = False
+            texto = limpiar(self._celda)
+            if self._colspan:
+                m = re.search(r"(\d+)\s+open slot", texto)
+                if m:
+                    self.libres[self._seccion] = int(m.group(1))
+                elif re.search(r"no open slots|full", texto, re.I):
+                    self.libres[self._seccion] = 0
+                self._fila = None
+            elif self._fila is not None:
+                self._fila.append(texto)
+        elif tag == "tr":
+            if self._fila and self._seccion and len(self._fila) >= 3:
+                self.tablas[self._seccion].append(self._fila)
+            self._fila = None
+
+    def handle_data(self, data):
+        if self._en_h1:
+            self.titulo += data
+        if self._en_th or self._en_td:
+            self._celda += data
+
+
+def limpiar(t):
+    return re.sub(r"\s+", " ", html.unescape(t or "")).strip()
+
+
+def a_pilotos(cabeceras, filas):
+    """Convierte filas de tabla en diccionarios usando los nombres de columna."""
+    idx = {}
+    for i, c in enumerate(cabeceras):
+        c2 = c.lower()
+        if c2 in ("#", "nº", "no", "number") or c == "\u0023":
+            idx["dorsal"] = i
+        elif "driver" in c2:
+            idx["piloto"] = i
+        elif "team" in c2:
+            idx["equipo"] = i
+        elif "car" in c2:
+            idx["coche"] = i
+        elif "status" in c2:
+            idx["estado"] = i
+    pilotos = []
+    for f in filas:
+        def col(k):
+            i = idx.get(k)
+            return f[i] if i is not None and i < len(f) else ""
+        coche, skin = col("coche"), ""
+        if " / " in coche:
+            coche, skin = coche.rsplit(" / ", 1)
+        p = {"dorsal": col("dorsal"), "piloto": col("piloto"), "equipo": col("equipo"),
+             "coche": coche, "skin": skin, "estado": col("estado")}
+        if p["piloto"]:
+            pilotos.append(p)
+    return pilotos
+
+
+def leer_campeonato(base, cid):
+    url = f"{base}/championship/{cid}"
+    lector = LectorCampeonato()
+    lector.feed(descargar(url))
+    entrants = a_pilotos(lector.cabeceras["entrants"], lector.tablas["entrants"])
+    registros = a_pilotos(lector.cabeceras["registrations"], lector.tablas["registrations"])
+    libres = lector.libres["entrants"]
+    if libres is None:
+        libres = lector.libres["registrations"]
+    return {
+        "id": cid, "url": url, "titulo": limpiar(lector.titulo) or cid,
+        "abierta": lector.inscripcion_abierta,
+        "inscritos": entrants, "registros": registros, "libres": libres,
+    }
+
+
+def descubrir_campeonatos(base):
+    pagina = descargar(f"{base}/championships")
+    ids = []
+    for cid in re.findall(r"/championship/(" + UUID_RE + r")", pagina):
+        if cid not in ids:
+            ids.append(cid)
+    return ids
+
+
+# ---------------------------------------------------------------- Discord
+def elegir_canal(titulo, cfg):
+    t = " " + re.sub(r"[^A-Z0-9]+", " ", titulo.upper()) + " "
+    for canal in cfg["canales"]:
+        for palabra in canal["palabras"]:
+            p = " " + re.sub(r"[^A-Z0-9]+", " ", palabra.upper()).strip() + " "
+            if p in t:
+                return canal
+    return cfg.get("canal_por_defecto")
+
+
+def color_int(hexa):
+    try:
+        return int(hexa.lstrip("#"), 16)
+    except Exception:  # noqa: BLE001
+        return 0xFF3700
+
+
+def clave(p):
+    return f"{p['piloto'].lower()}|{p['coche'].lower()}"
+
+
+def ficha_alta(camp, p, canal, total):
+    campos = [{"name": "👤 Piloto", "value": p["piloto"], "inline": True}]
+    if p["dorsal"]:
+        campos.append({"name": "#️⃣ Dorsal", "value": p["dorsal"], "inline": True})
+    if p["equipo"]:
+        campos.append({"name": "🛡️ Equipo", "value": p["equipo"], "inline": True})
+    campos.append({"name": "🏎️ Coche", "value": p["coche"] or "—", "inline": True})
+    if p["skin"]:
+        campos.append({"name": "🎨 Skin", "value": p["skin"], "inline": True})
+    plazas = f"{total} inscritos"
+    if camp["libres"] is not None:
+        plazas += f" · {camp['libres']} plazas libres"
+    campos.append({"name": "📊 Plazas", "value": plazas, "inline": False})
+    return {
+        "username": "MotorNow Inscripciones",
+        "embeds": [{
+            "title": f"{canal.get('emoji', '🏁')} Nuevo piloto inscrito",
+            "description": f"**[{camp['titulo']}]({camp['url']})**",
+            "color": color_int(canal.get("color", "#FF3700")),
+            "fields": campos,
+            "footer": {"text": "Inscríbete tú también desde el enlace del campeonato"},
+            "timestamp": dt.datetime.now(dt.timezone.utc).isoformat(),
+        }],
+    }
+
+
+def ficha_baja(camp, p, canal, total):
+    texto = f"**{p['piloto']}** ya no está inscrito"
+    if p["coche"]:
+        texto += f" ({p['coche']})"
+    libres = f" · {camp['libres']} plazas libres" if camp["libres"] is not None else ""
+    return {
+        "username": "MotorNow Inscripciones",
+        "embeds": [{
+            "title": "👋 Baja en el campeonato",
+            "description": f"{texto}\n[{camp['titulo']}]({camp['url']})\n📊 {total} inscritos{libres}",
+            "color": 0x6B7280,
+            "timestamp": dt.datetime.now(dt.timezone.utc).isoformat(),
+        }],
+    }
+
+
+# ---------------------------------------------------------------- principal
+def cargar_json(ruta, defecto):
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return defecto
+
+
+def guardar_estado(estado):
+    with open(ESTADO, "w", encoding="utf-8") as f:
+        json.dump(estado, f, ensure_ascii=False, indent=2, sort_keys=True)
+        f.write("\n")
+
+
+def main():
+    cfg = cargar_json(CONFIG, None)
+    if not cfg:
+        sys.exit("Falta config.json")
+    base = cfg["servidor"].rstrip("/")
+    estado = cargar_json(ESTADO, {"campeonatos": {}})
+    estado.setdefault("campeonatos", {})
+    # La primera vez que se usa el programa no se publica lo que ya había.
+    # Un campeonato que aparezca más tarde sí publica a sus primeros inscritos.
+    primera_ejecucion = not estado["campeonatos"] and "ultimo_dia_revisado" not in estado
+    simulacion = os.environ.get("SIMULACION") == "1"
+
+    try:
+        ids = descubrir_campeonatos(base)
+    except Exception as e:  # noqa: BLE001
+        log(f"! No pude leer la lista de campeonatos: {e}")
+        ids = []
+    for cid in cfg.get("campeonatos_extra", []):
+        m = re.search(UUID_RE, cid)
+        if m and m.group(0) not in ids:
+            ids.append(m.group(0))
+    ignorar = {re.search(UUID_RE, x).group(0) for x in cfg.get("campeonatos_ignorados", [])
+               if re.search(UUID_RE, x)}
+    log(f"Campeonatos encontrados: {len(ids)}")
+
+    errores = 0
+    for cid in ids:
+        if cid in ignorar:
+            continue
+        try:
+            camp = leer_campeonato(base, cid)
+        except Exception as e:  # noqa: BLE001
+            log(f"! {cid}: {e}")
+            errores += 1
+            continue
+
+        previo = estado["campeonatos"].get(cid)
+        if cfg.get("solo_con_inscripcion_abierta", True) and not camp["abierta"] and previo is None:
+            log(f"- {camp['titulo']}: sin inscripción abierta, lo ignoro")
+            continue
+
+        canal = elegir_canal(camp["titulo"], cfg)
+        webhook = os.environ.get(canal["webhook"], "") if canal else ""
+        actuales = {clave(p): p for p in camp["inscritos"]}
+        log(f"- {camp['titulo']} → canal {canal['nombre'] if canal else '?'}: "
+            f"{len(actuales)} inscritos, {camp['libres']} libres")
+
+        if previo is None and primera_ejecucion and not cfg.get("primera_vez_publicar_existentes", False):
+            log("  (primera vez que lo veo: guardo los inscritos actuales sin publicar)")
+            estado["campeonatos"][cid] = {"titulo": camp["titulo"], "inscritos": sorted(actuales)}
+            continue
+
+        conocidos = set((previo or {}).get("inscritos", []))
+        nuevos = [actuales[k] for k in actuales if k not in conocidos]
+        bajas = [k for k in conocidos if k not in actuales] if cfg.get("avisar_bajas", True) else []
+
+        publicados = set(conocidos)
+        total = len(actuales)
+        for p in nuevos:
+            log(f"  + alta: {p['piloto']} ({p['coche']} / {p['skin']})")
+            if simulacion:
+                ok = True
+            elif not webhook:
+                log(f"  ! Falta el secreto {canal['webhook'] if canal else '?'}: no publico")
+                ok = False
+            else:
+                ok = enviar_discord(webhook, ficha_alta(camp, p, canal, total))
+            if ok:
+                publicados.add(clave(p))
+        for k in bajas:
+            piloto, coche = (k.split("|", 1) + [""])[:2]
+            datos = (previo or {}).get("nombres", {}).get(k, {"piloto": piloto, "coche": coche})
+            log(f"  - baja: {datos['piloto']}")
+            if simulacion:
+                ok = True
+            elif not webhook:
+                ok = False
+            else:
+                ok = enviar_discord(webhook, ficha_baja(camp, datos, canal, total))
+            if ok:
+                publicados.discard(k)
+
+        nombres = dict((previo or {}).get("nombres", {}))
+        for k, p in actuales.items():
+            nombres[k] = {"piloto": p["piloto"], "coche": p["coche"]}
+        nombres = {k: v for k, v in nombres.items() if k in publicados}
+        estado["campeonatos"][cid] = {"titulo": camp["titulo"], "inscritos": sorted(publicados),
+                                      "nombres": nombres}
+
+    # Marca diaria: mantiene vivo el repositorio para que GitHub no pare el horario
+    estado["ultimo_dia_revisado"] = dt.date.today().isoformat()
+    guardar_estado(estado)
+    if errores and errores == len(ids):
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

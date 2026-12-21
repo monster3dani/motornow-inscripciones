@@ -1,0 +1,48 @@
+{
+  "servidor": "https://es3.assettohosting.com:50835",
+
+  "campeonatos_extra": [],
+  "campeonatos_ignorados": [],
+
+  "primera_vez_publicar_existentes": false,
+  "avisar_bajas": true,
+  "solo_con_inscripcion_abierta": true,
+
+  "canales": [
+    {
+      "nombre": "F1",
+      "palabras": ["F1", "FORMULA 1", "FORMULA1", "FORMULA-1"],
+      "webhook": "WEBHOOK_F1",
+      "emoji": "🔴",
+      "color": "#E10600"
+    },
+    {
+      "nombre": "IndyCar",
+      "palabras": ["INDYCAR", "INDY"],
+      "webhook": "WEBHOOK_INDYCAR",
+      "emoji": "🏁",
+      "color": "#00ACC1"
+    },
+    {
+      "nombre": "DTM",
+      "palabras": ["DTM"],
+      "webhook": "WEBHOOK_DTM",
+      "emoji": "🔵",
+      "color": "#1565C0"
+    },
+    {
+      "nombre": "MP-H",
+      "palabras": ["MP-H", "MPH", "MP H"],
+      "webhook": "WEBHOOK_MPH",
+      "emoji": "🟣",
+      "color": "#7B1FA2"
+    }
+  ],
+
+  "canal_por_defecto": {
+    "nombre": "Otros",
+    "webhook": "WEBHOOK_OTROS",
+    "emoji": "🏎️",
+    "color": "#FF3700"
+  }
+}

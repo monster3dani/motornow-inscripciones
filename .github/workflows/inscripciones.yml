@@ -1,0 +1,44 @@
+name: Inscripciones MotorNow
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"   # cada 10 minutos (GitHub a veces se retrasa unos minutos)
+  workflow_dispatch: {}      # botón "Run workflow" para lanzarlo a mano
+
+permissions:
+  contents: write            # para guardar estado.json
+
+concurrency:
+  group: inscripciones
+  cancel-in-progress: false
+
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Revisar inscripciones
+        env:
+          WEBHOOK_F1: ${{ secrets.WEBHOOK_F1 }}
+          WEBHOOK_INDYCAR: ${{ secrets.WEBHOOK_INDYCAR }}
+          WEBHOOK_DTM: ${{ secrets.WEBHOOK_DTM }}
+          WEBHOOK_MPH: ${{ secrets.WEBHOOK_MPH }}
+          WEBHOOK_OTROS: ${{ secrets.WEBHOOK_OTROS }}
+          SIN_VERIFICAR_SSL: ${{ vars.SIN_VERIFICAR_SSL }}
+        run: python vigilante.py
+
+      - name: Guardar lo ya publicado
+        run: |
+          if ! git diff --quiet -- estado.json || [ -n "$(git ls-files --others -- estado.json)" ]; then
+            git config user.name "motornow-bot"
+            git config user.email "motornow-bot@users.noreply.github.com"
+            git add estado.json
+            git commit -m "Actualizar inscripciones"
+            git push
+          fi
