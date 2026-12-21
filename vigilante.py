@@ -305,6 +305,12 @@ def main():
     primera_ejecucion = not estado["campeonatos"] and "ultimo_dia_revisado" not in estado
     simulacion = os.environ.get("SIMULACION") == "1"
 
+    # Servidores nuevos: sus campeonatos se apuntan sin publicar la primera vez
+    vistos = set(estado.get("servidores_vistos", []))
+    if not vistos and estado["campeonatos"]:
+        vistos = {servidores[0]}  # el primero ya estaba antes de existir esta lista
+    servidores_nuevos = {b for b in servidores if b not in vistos}
+
     lista = []  # (servidor, id)
     for base in servidores:
         try:
@@ -348,7 +354,8 @@ def main():
         log(f"- {camp['titulo']} → canal {canal['nombre'] if canal else '?'}: "
             f"{len(actuales)} inscritos, {camp['libres']} libres")
 
-        if previo is None and primera_ejecucion and not cfg.get("primera_vez_publicar_existentes", False):
+        nuevo_sin_publicar = primera_ejecucion or base in servidores_nuevos
+        if previo is None and nuevo_sin_publicar and not cfg.get("primera_vez_publicar_existentes", False):
             log("  (primera vez que lo veo: guardo los inscritos actuales sin publicar)")
             estado["campeonatos"][cid] = {
                 "titulo": camp["titulo"], "inscritos": sorted(actuales),
@@ -392,6 +399,7 @@ def main():
         estado["campeonatos"][cid] = {"titulo": camp["titulo"], "inscritos": sorted(publicados),
                                       "nombres": nombres}
 
+    estado["servidores_vistos"] = sorted(vistos | {b for b in servidores})
     # Marca diaria: mantiene vivo el repositorio para que GitHub no pare el horario
     estado["ultimo_dia_revisado"] = dt.date.today().isoformat()
     guardar_estado(estado)
