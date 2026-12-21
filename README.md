@@ -33,24 +33,20 @@ y publica en Discord una ficha por cada piloto que se inscribe
 5. Abre el archivo `inscripciones.yml` de este paquete con el Bloc de notas,
    copia todo su contenido, pégalo en GitHub y pulsa **Commit changes**.
 
-### 3. Crea un webhook en cada canal de inscripciones de Discord
-Repite esto en `inscripciones-f1`, `inscripciones-indycar`,
-`inscripciones-dtm-2015` e `inscripciones-mp-h`:
-1. Pulsa la rueda ⚙️ del canal → **Integraciones** → **Webhooks** → **Nuevo webhook**.
-2. Ponle de nombre `MotorNow Inscripciones` y, si quieres, el logo de MotorNow.
-3. Pulsa **Copiar URL del webhook** y guárdala un momento: la usarás en el paso 4.
+### 3. Crea el webhook en Discord (solo uno)
+1. Elige el canal donde quieres que salgan todas las inscripciones.
+2. Pulsa la rueda ⚙️ del canal → **Integraciones** → **Webhooks** → **Nuevo webhook**.
+3. Ponle de nombre `MotorNow Inscripciones` y pulsa **Copiar URL del webhook**.
 
-### 4. Guarda los webhooks como secretos en GitHub
-1. En el repositorio, ve a **Settings** → **Secrets and variables** → **Actions**.
-2. Pulsa **New repository secret** una vez por cada canal:
+### 4. Guárdalo como secreto en GitHub
+1. En el repositorio: **Settings** → **Secrets and variables** → **Actions** → **New repository secret**.
+2. **Name:** `WEBHOOK_INSCRIPCIONES` · **Secret:** pega la URL del webhook. Pulsa **Add secret**.
 
-| Name (escríbelo exactamente así) | Secret (pega la URL del webhook de...) |
-| --- | --- |
-| `WEBHOOK_F1` | inscripciones-f1 |
-| `WEBHOOK_INDYCAR` | inscripciones-indycar |
-| `WEBHOOK_DTM` | inscripciones-dtm-2015 |
-| `WEBHOOK_MPH` | inscripciones-mp-h |
-| `WEBHOOK_OTROS` | opcional: un canal para campeonatos que no sean de estos cuatro |
+Con eso basta para todos los campeonatos, sean del tipo que sean.
+
+*Opcional, más adelante:* si algún día quieres que un tipo de campeonato publique en su propio canal,
+crea un webhook en ese canal y un secreto con el nombre que tenga en `config.json`
+(`WEBHOOK_F1`, `WEBHOOK_INDYCAR`, `WEBHOOK_DTM`, `WEBHOOK_MPH`). Si no existe, se usa el general.
 
 ### 5. Enciéndelo
 1. Ve a la pestaña **Actions**. Si te lo pide, pulsa el botón verde para activarlas.
@@ -69,7 +65,7 @@ en el canal de IndyCar. Si quieres que no espere, pulsa otra vez **Run workflow*
   - *"No se pudo leer..." con un error de certificado (SSL):* en Settings →
     Secrets and variables → Actions → pestaña **Variables**, crea
     `SIN_VERIFICAR_SSL` con valor `1`.
-  - *"Falta el secreto WEBHOOK_...":* revisa que el nombre del secreto esté bien escrito.
+  - *"Falta el secreto WEBHOOK_INSCRIPCIONES":* revisa que el nombre del secreto esté bien escrito.
     Las fichas pendientes se publicarán solas en cuanto el secreto exista.
 - **Un campeonato no aparece:** comprueba que tiene la inscripción abierta y que
   se ve en la lista de campeonatos sin iniciar sesión. También puedes añadir su enlace

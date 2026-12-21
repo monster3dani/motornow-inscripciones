@@ -25,6 +25,7 @@ jobs:
 
       - name: Revisar inscripciones
         env:
+          WEBHOOK_INSCRIPCIONES: ${{ secrets.WEBHOOK_INSCRIPCIONES }}
           WEBHOOK_F1: ${{ secrets.WEBHOOK_F1 }}
           WEBHOOK_INDYCAR: ${{ secrets.WEBHOOK_INDYCAR }}
           WEBHOOK_DTM: ${{ secrets.WEBHOOK_DTM }}

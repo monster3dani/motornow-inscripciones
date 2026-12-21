@@ -334,7 +334,10 @@ def main():
             continue
 
         canal = elegir_canal(camp["titulo"], cfg)
+        # Si el canal propio no tiene webhook, todo va al canal general de inscripciones
         webhook = os.environ.get(canal["webhook"], "") if canal else ""
+        if not webhook:
+            webhook = os.environ.get("WEBHOOK_INSCRIPCIONES", "")
         actuales = {clave(p): p for p in camp["inscritos"]}
         log(f"- {camp['titulo']} → canal {canal['nombre'] if canal else '?'}: "
             f"{len(actuales)} inscritos, {camp['libres']} libres")
@@ -355,7 +358,7 @@ def main():
             if simulacion:
                 ok = True
             elif not webhook:
-                log(f"  ! Falta el secreto {canal['webhook'] if canal else '?'}: no publico")
+                log("  ! Falta el secreto WEBHOOK_INSCRIPCIONES: no publico")
                 ok = False
             else:
                 ok = enviar_discord(webhook, ficha_alta(camp, p, canal, total))
