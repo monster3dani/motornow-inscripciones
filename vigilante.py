@@ -21,6 +21,7 @@ import unicodedata  # noqa: F401
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from html.parser import HTMLParser
 
@@ -53,12 +54,15 @@ def descargar(url, intentos=3):
     raise RuntimeError(f"No se pudo leer {url}: {ultimo}")
 
 
-def enviar_discord(webhook, payload):
-    datos = json.dumps(payload).encode("utf-8")
+def enviar_discord(webhook, payload, fichero=None):
+    if fichero:
+        datos, tipo = multipart(payload, fichero)
+    else:
+        datos, tipo = json.dumps(payload).encode("utf-8"), "application/json"
     for _ in range(5):
         req = urllib.request.Request(
             webhook, data=datos, method="POST",
-            headers={"Content-Type": "application/json", "User-Agent": UA})
+            headers={"Content-Type": tipo, "User-Agent": UA})
         try:
             with urllib.request.urlopen(req, timeout=30):
                 time.sleep(1.2)  # Discord: no ir demasiado rápido
@@ -279,6 +283,101 @@ def ficha_baja(camp, p, canal, total):
 
 
 
+
+# ---------------------------------------------------------------- imágenes de las skins
+def _clave_skin(t):
+    return re.sub(r"[^a-z0-9]+", "", (t or "").lower())
+
+
+class Skins:
+    """Encuentra la imagen de la skin de un piloto en la web del servidor."""
+
+    def __init__(self):
+        self.coches = {}   # (servidor, nombre coche) -> (id_coche, {clave_skin: carpeta}) o None
+
+    def _buscar_coche(self, base, nombre):
+        objetivo = normalizar(nombre)
+        candidatos = []
+        for url in (f"{base}/cars?q={urllib.parse.quote(nombre)}", f"{base}/cars"):
+            try:
+                pagina = descargar(url, intentos=1)
+            except Exception:  # noqa: BLE001
+                continue
+            for m in re.finditer(r'href="/cars?/([A-Za-z0-9_.\-]+)"', pagina):
+                cid = m.group(1)
+                trozo = limpiar(re.sub(r"<[^>]+>", " ", pagina[m.end():m.end() + 600]))
+                if cid not in candidatos and (objetivo in normalizar(trozo) or objetivo in normalizar(cid)):
+                    candidatos.append(cid)
+            if candidatos:
+                break
+        for cid in candidatos[:5]:
+            for ruta in (f"/car/{cid}", f"/cars/{cid}"):
+                try:
+                    pagina = descargar(base + ruta, intentos=1)
+                except Exception:  # noqa: BLE001
+                    continue
+                m = re.search(r"<h1[^>]*>(.*?)</h1>", pagina, re.S)
+                titulo = limpiar(re.sub(r"<[^>]+>", " ", m.group(1))) if m else ""
+                if normalizar(titulo) != objetivo:
+                    continue
+                skins = {}
+                for sm in re.finditer(r'data-skin="([^"]+)"', pagina):
+                    carpeta = html.unescape(sm.group(1))
+                    etiqueta = re.search(r'title="([^"]*)"[^>]*data-skin="' + re.escape(sm.group(1)) + '"', pagina)
+                    skins[_clave_skin(carpeta)] = carpeta
+                    if etiqueta:
+                        skins[_clave_skin(html.unescape(etiqueta.group(1)))] = carpeta
+                return cid, skins
+        return None
+
+    def imagen(self, base, coche, skin):
+        """Devuelve (bytes, nombre_fichero) o None."""
+        if not coche or not skin:
+            return None
+        k = (base, coche)
+        if k not in self.coches:
+            try:
+                self.coches[k] = self._buscar_coche(base, coche)
+            except Exception as e:  # noqa: BLE001
+                log(f"  ! No encontré el coche {coche}: {e}")
+                self.coches[k] = None
+        datos = self.coches[k]
+        if not datos:
+            return None
+        cid, skins = datos
+        carpeta = skins.get(_clave_skin(skin))
+        if not carpeta:
+            return None
+        url = f"{base}/content/cars/{cid}/skins/{urllib.parse.quote(carpeta)}/preview.jpg"
+        try:
+            ctx = ssl.create_default_context()
+            if os.environ.get("SIN_VERIFICAR_SSL") == "1":
+                ctx.check_hostname = False
+                ctx.verify_mode = ssl.CERT_NONE
+            req = urllib.request.Request(url, headers={"User-Agent": UA})
+            with urllib.request.urlopen(req, timeout=30, context=ctx) as r:
+                datos_img = r.read()
+            if len(datos_img) > 7_500_000 or not datos_img:
+                return None
+            return datos_img, "skin.jpg"
+        except Exception as e:  # noqa: BLE001
+            log(f"  ! No pude bajar la imagen de la skin: {e}")
+            return None
+
+
+def multipart(payload, fichero):
+    """Prepara un mensaje de Discord con un archivo adjunto."""
+    limite = "----MotorNow" + os.urandom(8).hex()
+    contenido, nombre = fichero
+    partes = [
+        f"--{limite}\r\nContent-Disposition: form-data; name=\"payload_json\"\r\n"
+        f"Content-Type: application/json\r\n\r\n".encode() + json.dumps(payload).encode() + b"\r\n",
+        f"--{limite}\r\nContent-Disposition: form-data; name=\"files[0]\"; filename=\"{nombre}\"\r\n"
+        f"Content-Type: image/jpeg\r\n\r\n".encode() + contenido + b"\r\n",
+        f"--{limite}--\r\n".encode(),
+    ]
+    return b"".join(partes), f"multipart/form-data; boundary={limite}"
+
 # ---------------------------------------------------------------- bot de Discord
 API = os.environ.get("DISCORD_API", "https://discord.com/api/v10")
 PALABRAS_VACIAS = {"inscripciones", "inscripcion", "inscribete", "inscribirse", "series", "serie",
@@ -319,12 +418,16 @@ class Discord:
         self.canales = None       # [(id, nombre)] de la categoría de inscripciones
         self.general = None       # id del canal general (inscribete)
 
-    def _api(self, metodo, ruta, datos=None):
-        cuerpo = json.dumps(datos).encode() if datos is not None else None
+    def _api(self, metodo, ruta, datos=None, fichero=None):
+        if fichero:
+            cuerpo, tipo = multipart(datos, fichero)
+        else:
+            cuerpo = json.dumps(datos).encode() if datos is not None else None
+            tipo = "application/json"
         for _ in range(5):
             req = urllib.request.Request(API + ruta, data=cuerpo, method=metodo, headers={
                 "Authorization": f"Bot {self.token}", "User-Agent": UA,
-                "Content-Type": "application/json"})
+                "Content-Type": tipo})
             try:
                 with urllib.request.urlopen(req, timeout=30) as r:
                     texto = r.read().decode()
@@ -407,17 +510,21 @@ class Discord:
             return self.general, "canal general"
         return None, "webhook general"
 
-    def enviar(self, payload, canal_id):
+    def enviar(self, payload, canal_id, fichero=None):
+        if fichero:
+            payload = json.loads(json.dumps(payload))
+            payload["embeds"][0]["image"] = {"url": f"attachment://{fichero[1]}"}
+            payload["attachments"] = [{"id": 0, "filename": fichero[1]}]
         if canal_id and self.token:
             datos = {k: v for k, v in payload.items() if k != "username"}
             try:
-                self._api("POST", f"/channels/{canal_id}/messages", datos)
+                self._api("POST", f"/channels/{canal_id}/messages", datos, fichero)
                 time.sleep(1.0)
                 return True
             except Exception as e:  # noqa: BLE001
                 log(f"  ! El bot no pudo publicar ({e}); pruebo con el webhook")
         if self.webhook:
-            return enviar_discord(self.webhook, payload)
+            return enviar_discord(self.webhook, payload, fichero)
         log("  ! No hay bot ni webhook configurados: no publico")
         return False
 
@@ -474,6 +581,7 @@ def main():
     log(f"Servidores: {len(servidores)} · campeonatos encontrados: {len(lista)}")
 
     discord = Discord(cfg, estado)
+    skins = Skins()
     errores = 0
     for base, cid in lista:
         if cid in ignorar:
@@ -514,8 +622,10 @@ def main():
             except Exception as e:  # noqa: BLE001
                 log(f"  ! No pude leer los canales de Discord: {e}")
                 dest, nombre_dest = None, "webhook general"
-            log(f"  + alta: {p['piloto']} ({p['coche']} / {p['skin']}) → {nombre_dest}")
-            ok = True if simulacion else discord.enviar(ficha_alta(camp, p, canal, total), dest)
+            imagen = skins.imagen(base, p["coche"], p["skin"]) if cfg.get("imagen_skin", True) else None
+            log(f"  + alta: {p['piloto']} ({p['coche']} / {p['skin']}) → {nombre_dest}"
+                f"{' [con imagen]' if imagen else ''}")
+            ok = True if simulacion else discord.enviar(ficha_alta(camp, p, canal, total), dest, imagen)
             if ok:
                 publicados.add(clave(p))
         for k in bajas:

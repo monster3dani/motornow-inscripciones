@@ -77,6 +77,9 @@ Con el secreto `DISCORD_BOT_TOKEN`, el programa mira los canales de la categorí
 
 Para un tipo de campeonato nuevo basta con crear su canal dentro de [INSCRIPCIONES].
 
+**Imagen de la skin:** si el servidor tiene subidas las skins del coche, la ficha lleva la
+imagen de la skin que ha elegido el piloto. Para quitarla: `"imagen_skin": false` en `config.json`.
+
 ## Si algo falla
 - **Sale en rojo ❌:** abre la ejecución y mira las líneas con `!`.
   - *"No se pudo leer..." con un error de certificado (SSL):* en Settings →
