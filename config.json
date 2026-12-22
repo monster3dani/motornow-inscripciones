@@ -14,6 +14,7 @@
   "primera_vez_publicar_existentes": false,
   "avisar_bajas": true,
   "imagen_skin": true,
+  "tarjeta": true,
   "solo_con_inscripcion_abierta": true,
 
   "canales": [

@@ -279,6 +279,37 @@ def ficha_alta(camp, p, canal, total):
     }
 
 
+def ficha_tarjeta(camp, p, canal, total, skin_img):
+    """Ficha con la tarjeta dibujada (diseño 3). Devuelve (payload, fichero) o None."""
+    try:
+        import tarjeta
+    except Exception as e:  # noqa: BLE001
+        log(f"  ! No puedo dibujar la tarjeta ({e}); uso la ficha normal")
+        return None
+    plazas = f"{total} inscritos"
+    if camp["libres"] is not None:
+        plazas += f" · {camp['libres']} plazas libres"
+    try:
+        png = tarjeta.crear(
+            campeonato=camp["titulo"], piloto=p["piloto"], equipo=p["equipo"], coche=p["coche"],
+            skin=p["skin"], dorsal=dorsal_de_skin(p["skin"]), inscripcion=p["dorsal"], plazas=plazas,
+            skin_bytes=skin_img[0] if skin_img else None)
+    except Exception as e:  # noqa: BLE001
+        log(f"  ! Falló la tarjeta ({e}); uso la ficha normal")
+        return None
+    payload = {
+        "username": "MotorNow Inscripciones",
+        "embeds": [{
+            "title": f"{canal.get('emoji', '🏁')} Nuevo piloto inscrito: {p['piloto']}",
+            "description": f"**[{camp['titulo']}]({camp['url']})**",
+            "color": color_int(canal.get("color", "#FF3700")),
+            "footer": {"text": "Inscríbete tú también desde el enlace del campeonato"},
+            "timestamp": dt.datetime.now(dt.timezone.utc).isoformat(),
+        }],
+    }
+    return payload, (png, "tarjeta.png")
+
+
 def ficha_baja(camp, p, canal, total):
     texto = f"**{p['piloto']}** ya no está inscrito"
     if p["coche"]:
@@ -386,7 +417,8 @@ def multipart(payload, fichero):
         f"--{limite}\r\nContent-Disposition: form-data; name=\"payload_json\"\r\n"
         f"Content-Type: application/json\r\n\r\n".encode() + json.dumps(payload).encode() + b"\r\n",
         f"--{limite}\r\nContent-Disposition: form-data; name=\"files[0]\"; filename=\"{nombre}\"\r\n"
-        f"Content-Type: image/jpeg\r\n\r\n".encode() + contenido + b"\r\n",
+        f"Content-Type: {'image/png' if nombre.endswith('.png') else 'image/jpeg'}\r\n\r\n".encode()
+        + contenido + b"\r\n",
         f"--{limite}--\r\n".encode(),
     ]
     return b"".join(partes), f"multipart/form-data; boundary={limite}"
@@ -523,7 +555,7 @@ class Discord:
             return self.general, "canal general"
         return None, "webhook general"
 
-    def enviar(self, payload, canal_id, fichero=None):
+    def enviar(self, payload, canal_id, fichero=None, alternativa=None):
         if fichero:
             payload = json.loads(json.dumps(payload))
             payload["embeds"][0]["image"] = {"url": f"attachment://{fichero[1]}"}
@@ -538,9 +570,12 @@ class Discord:
                 if fichero:
                     log(f"  ! El bot no pudo publicar con imagen ({e}); pruebo sin imagen "
                         "(¿le falta el permiso Adjuntar archivos?)")
-                    sin_img = json.loads(json.dumps(datos))
-                    sin_img["embeds"][0].pop("image", None)
-                    sin_img.pop("attachments", None)
+                    if alternativa:
+                        sin_img = {k: v for k, v in alternativa.items() if k != "username"}
+                    else:
+                        sin_img = json.loads(json.dumps(datos))
+                        sin_img["embeds"][0].pop("image", None)
+                        sin_img.pop("attachments", None)
                     try:
                         self._api("POST", f"/channels/{canal_id}/messages", sin_img)
                         time.sleep(1.0)
@@ -648,9 +683,16 @@ def main():
                 log(f"  ! No pude leer los canales de Discord: {e}")
                 dest, nombre_dest = None, "webhook general"
             imagen = skins.imagen(base, p["coche"], p["skin"]) if cfg.get("imagen_skin", True) else None
-            log(f"  + alta: {p['piloto']} ({p['coche']} / {p['skin']}) → {nombre_dest}"
-                f"{' [con imagen]' if imagen else ''}")
-            ok = True if simulacion else discord.enviar(ficha_alta(camp, p, canal, total), dest, imagen)
+            hecha = ficha_tarjeta(camp, p, canal, total, imagen) if cfg.get("tarjeta", True) else None
+            if hecha:
+                payload, adjunto = hecha
+                tipo = "tarjeta con skin" if imagen else "tarjeta"
+            else:
+                payload, adjunto = ficha_alta(camp, p, canal, total), imagen
+                tipo = "ficha con imagen" if imagen else "ficha"
+            log(f"  + alta: {p['piloto']} ({p['coche']} / {p['skin']}) → {nombre_dest} [{tipo}]")
+            ok = True if simulacion else discord.enviar(
+                payload, dest, adjunto, alternativa=ficha_alta(camp, p, canal, total))
             if ok:
                 publicados.add(clave(p))
         for k in bajas:

@@ -77,8 +77,13 @@ Con el secreto `DISCORD_BOT_TOKEN`, el programa mira los canales de la categorí
 
 Para un tipo de campeonato nuevo basta con crear su canal dentro de [INSCRIPCIONES].
 
-**Imagen de la skin:** si el servidor tiene subidas las skins del coche, la ficha lleva la
-imagen de la skin que ha elegido el piloto. Para quitarla: `"imagen_skin": false` en `config.json`.
+**Tarjeta:** cada alta se publica como una tarjeta dibujada (estilo televisión) con el dorsal
+(sacado del nombre de la skin), el piloto, equipo, coche, skin, nº de inscripción, plazas
+y la imagen de la skin a la derecha (si el servidor la tiene; si no, el logo).
+- Quitar la tarjeta y volver a la ficha de texto: `"tarjeta": false` en `config.json`.
+- Quitar la imagen de la skin: `"imagen_skin": false`.
+- Cambiar el logo: sube otro PNG con fondo transparente como `recursos/logo.png`.
+- Al bot le hace falta el permiso **Adjuntar archivos** en los canales de inscripciones.
 
 ## Si algo falla
 - **Sale en rojo ❌:** abre la ejecución y mira las líneas con `!`.

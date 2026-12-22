@@ -1,0 +1,5 @@
+Recursos de la tarjeta de inscripción:
+- logo.png: logo de MotorNow.
+- Anton-Regular.ttf: fuente Anton (SIL Open Font License, ver OFL-Anton.txt).
+- Inter-Bold.otf: fuente Inter (SIL Open Font License, ver LICENCIA-Inter.txt).
+Para cambiar el logo, sube otro PNG con fondo transparente con el mismo nombre.

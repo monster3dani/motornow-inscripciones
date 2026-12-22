@@ -24,7 +24,7 @@ jobs:
           python-version: "3.12"
 
       - name: Preparar
-        run: pip install --quiet websocket-client
+        run: pip install --quiet websocket-client pillow
 
       - name: Revisar inscripciones
         env:
