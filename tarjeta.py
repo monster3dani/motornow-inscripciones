@@ -44,7 +44,8 @@ def _cubrir(img, w, h):
     return img.crop((x, y, x + w, y + h))
 
 
-def crear(campeonato, piloto, equipo, coche, skin, dorsal, inscripcion, plazas, skin_bytes=None):
+def crear(campeonato, piloto, equipo, coche, skin, dorsal, inscripcion, plazas, skin_bytes=None,
+          rotulo="NUEVO PILOTO INSCRITO", texto_skin=None):
     """Devuelve la tarjeta en PNG (bytes)."""
     im = Image.new("RGB", (W * S, H * S), NEGRO)
     logo = Image.open(LOGO).convert("RGBA")
@@ -73,7 +74,7 @@ def crear(campeonato, piloto, equipo, coche, skin, dorsal, inscripcion, plazas, 
     lg = logo.resize((int(logo.width * 52 * S / logo.height), 52 * S), Image.LANCZOS)
     im.paste(lg, (40 * S, 34 * S), lg)
     hx = 52 + lg.width / S
-    dr.text((hx * S, 40 * S), "NUEVO PILOTO INSCRITO", font=_f(INTER, 15), fill=AMARILLO)
+    dr.text((hx * S, 40 * S), rotulo, font=_f(INTER, 15), fill=AMARILLO)
     fc = _ajustar(dr, campeonato, INTER, 20, 600 - hx)
     dr.text((hx * S, 62 * S), _recortar(dr, campeonato, fc, 640 - hx), font=fc, fill=BLANCO)
 
@@ -108,8 +109,9 @@ def crear(campeonato, piloto, equipo, coche, skin, dorsal, inscripcion, plazas, 
     # --- datos de abajo
     fg = _f(INTER, 17)
     yy = 262
-    if skin:
-        dr.text((40 * S, yy * S), _recortar(dr, f"SKIN  {skin.upper()}", fg, 600), font=fg, fill=GRIS)
+    if texto_skin or skin:
+        dr.text((40 * S, yy * S), _recortar(dr, texto_skin or f"SKIN  {skin.upper()}", fg, 600), font=fg,
+                fill=AMARILLO if texto_skin else GRIS)
         yy += 30
     linea = "  ·  ".join(t for t in (f"INSCRIPCIÓN Nº {inscripcion}" if inscripcion else "", plazas.upper()) if t)
     dr.text((40 * S, yy * S), _recortar(dr, linea, fg, 600), font=fg, fill=GRIS)

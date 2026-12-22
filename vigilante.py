@@ -249,19 +249,26 @@ def dorsal_de_skin(skin):
     return n.lstrip("0") or n
 
 
-def ficha_alta(camp, p, canal, total):
+def es_pendiente(skin, cfg):
+    """¿Es la skin comodín de quien todavía está haciendo la suya?"""
+    marca = _clave_skin(cfg.get("skin_pendiente", "pendiente"))
+    return bool(marca) and marca in _clave_skin(skin)
+
+
+def ficha_alta(camp, p, canal, total, estrena=False, pendiente=False):
     campos = []
     if p["dorsal"]:
         campos.append({"name": "📝 Inscripción", "value": f"Nº {p['dorsal']}", "inline": True})
     campos.append({"name": "👤 Piloto", "value": p["piloto"], "inline": True})
-    dorsal = dorsal_de_skin(p["skin"])
+    dorsal = "" if pendiente else dorsal_de_skin(p["skin"])
     if dorsal:
         campos.append({"name": "#️⃣ Dorsal", "value": dorsal, "inline": True})
     if p["equipo"]:
         campos.append({"name": "🛡️ Equipo", "value": p["equipo"], "inline": True})
     campos.append({"name": "🏎️ Coche", "value": p["coche"] or "—", "inline": True})
     if p["skin"]:
-        campos.append({"name": "🎨 Skin", "value": p["skin"], "inline": True})
+        campos.append({"name": "🎨 Skin", "value": "En preparación" if pendiente else p["skin"],
+                       "inline": True})
     plazas = f"{total} inscritos"
     if camp["libres"] is not None:
         plazas += f" · {camp['libres']} plazas libres"
@@ -269,7 +276,8 @@ def ficha_alta(camp, p, canal, total):
     return {
         "username": "MotorNow Inscripciones",
         "embeds": [{
-            "title": f"{canal.get('emoji', '🏁')} Nuevo piloto inscrito",
+            "title": f"🎨 {p['piloto']} estrena skin" if estrena
+            else f"{canal.get('emoji', '🏁')} Nuevo piloto inscrito",
             "description": f"**[{camp['titulo']}]({camp['url']})**",
             "color": color_int(canal.get("color", "#FF3700")),
             "fields": campos,
@@ -279,7 +287,7 @@ def ficha_alta(camp, p, canal, total):
     }
 
 
-def ficha_tarjeta(camp, p, canal, total, skin_img):
+def ficha_tarjeta(camp, p, canal, total, skin_img, estrena=False, pendiente=False):
     """Ficha con la tarjeta dibujada (diseño 3). Devuelve (payload, fichero) o None."""
     try:
         import tarjeta
@@ -292,8 +300,10 @@ def ficha_tarjeta(camp, p, canal, total, skin_img):
     try:
         png = tarjeta.crear(
             campeonato=camp["titulo"], piloto=p["piloto"], equipo=p["equipo"], coche=p["coche"],
-            skin=p["skin"], dorsal=dorsal_de_skin(p["skin"]), inscripcion=p["dorsal"], plazas=plazas,
-            skin_bytes=skin_img[0] if skin_img else None)
+            skin=p["skin"], dorsal="" if pendiente else dorsal_de_skin(p["skin"]),
+            inscripcion=p["dorsal"], plazas=plazas, skin_bytes=skin_img[0] if skin_img else None,
+            rotulo="ESTRENA SKIN" if estrena else "NUEVO PILOTO INSCRITO",
+            texto_skin="SKIN EN PREPARACIÓN" if pendiente else None)
     except Exception as e:  # noqa: BLE001
         log(f"  ! Falló la tarjeta ({e}); uso la ficha normal")
         return None
@@ -301,8 +311,9 @@ def ficha_tarjeta(camp, p, canal, total, skin_img):
     # Los < > del enlace evitan que Discord añada una vista previa debajo.
     payload = {
         "username": "MotorNow Inscripciones",
-        "content": f"{canal.get('emoji', '🏁')} **Nuevo piloto inscrito** · "
-                   f"[Inscríbete tú también](<{camp['url']}>)",
+        "content": (f"🎨 **{p['piloto']} estrena skin**" if estrena
+                    else f"{canal.get('emoji', '🏁')} **Nuevo piloto inscrito**")
+                   + f" · [Inscríbete tú también](<{camp['url']}>)",
         "allowed_mentions": {"parse": []},
     }
     return payload, (png, "tarjeta.png")
@@ -667,34 +678,51 @@ def main():
             log("  (primera vez que lo veo: guardo los inscritos actuales sin publicar)")
             estado["campeonatos"][cid] = {
                 "titulo": camp["titulo"], "inscritos": sorted(actuales),
-                "nombres": {k: {"piloto": p["piloto"], "coche": p["coche"]} for k, p in actuales.items()}}
+                "nombres": {k: {"piloto": p["piloto"], "coche": p["coche"], "skin": p["skin"]}
+                            for k, p in actuales.items()}}
             continue
 
         conocidos = set((previo or {}).get("inscritos", []))
         nuevos = [actuales[k] for k in actuales if k not in conocidos]
         bajas = [k for k in conocidos if k not in actuales] if cfg.get("avisar_bajas", True) else []
 
+        # Pilotos ya publicados que han cambiado de skin: se anuncia su skin nueva.
+        # Si no sabíamos cuál llevaban (datos antiguos) o vuelven a la comodín, solo se apunta.
+        antes = (previo or {}).get("nombres", {})
+        estrenos = [p for k, p in actuales.items()
+                    if k in conocidos and "skin" in antes.get(k, {})
+                    and p["skin"] and _clave_skin(p["skin"]) != _clave_skin(antes[k]["skin"])
+                    and not es_pendiente(p["skin"], cfg)
+                    ] if cfg.get("avisar_cambio_skin", True) else []
+        sin_avisar = set()
+
         publicados = set(conocidos)
         total = len(actuales)
-        for p in nuevos:
+        for p, estrena in [(p, False) for p in nuevos] + [(p, True) for p in estrenos]:
+            pendiente = es_pendiente(p["skin"], cfg)
             try:
                 dest, nombre_dest = discord.destino(camp, p)
             except Exception as e:  # noqa: BLE001
                 log(f"  ! No pude leer los canales de Discord: {e}")
                 dest, nombre_dest = None, "webhook general"
-            imagen = skins.imagen(base, p["coche"], p["skin"]) if cfg.get("imagen_skin", True) else None
-            hecha = ficha_tarjeta(camp, p, canal, total, imagen) if cfg.get("tarjeta", True) else None
+            imagen = skins.imagen(base, p["coche"], p["skin"]) \
+                if cfg.get("imagen_skin", True) and not pendiente else None
+            hecha = ficha_tarjeta(camp, p, canal, total, imagen, estrena, pendiente) \
+                if cfg.get("tarjeta", True) else None
+            texto = ficha_alta(camp, p, canal, total, estrena, pendiente)
             if hecha:
                 payload, adjunto = hecha
                 tipo = "tarjeta con skin" if imagen else "tarjeta"
             else:
-                payload, adjunto = ficha_alta(camp, p, canal, total), imagen
+                payload, adjunto = texto, imagen
                 tipo = "ficha con imagen" if imagen else "ficha"
-            log(f"  + alta: {p['piloto']} ({p['coche']} / {p['skin']}) → {nombre_dest} [{tipo}]")
+            log(f"  {'* skin nueva' if estrena else '+ alta'}: {p['piloto']} ({p['coche']} / {p['skin']}) → {nombre_dest} [{tipo}]")
             ok = True if simulacion else discord.enviar(
-                payload, dest, adjunto, alternativa=ficha_alta(camp, p, canal, total))
+                payload, dest, adjunto, alternativa=texto)
             if ok:
                 publicados.add(clave(p))
+            elif estrena:
+                sin_avisar.add(clave(p))  # se reintenta en la próxima revisión
         for k in bajas:
             piloto, coche = (k.split("|", 1) + [""])[:2]
             datos = (previo or {}).get("nombres", {}).get(k, {"piloto": piloto, "coche": coche})
@@ -710,7 +738,9 @@ def main():
 
         nombres = dict((previo or {}).get("nombres", {}))
         for k, p in actuales.items():
-            nombres[k] = {"piloto": p["piloto"], "coche": p["coche"]}
+            if k in sin_avisar:
+                continue
+            nombres[k] = {"piloto": p["piloto"], "coche": p["coche"], "skin": p["skin"]}
         nombres = {k: v for k, v in nombres.items() if k in publicados}
         estado["campeonatos"][cid] = {"titulo": camp["titulo"], "inscritos": sorted(publicados),
                                       "nombres": nombres}

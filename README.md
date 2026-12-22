@@ -80,6 +80,9 @@ Para un tipo de campeonato nuevo basta con crear su canal dentro de [INSCRIPCION
 **Tarjeta:** cada alta se publica como una tarjeta dibujada (estilo televisión) con el dorsal
 (sacado del nombre de la skin), el piloto, equipo, coche, skin, nº de inscripción, plazas
 y la imagen de la skin a la derecha (si el servidor la tiene; si no, el logo).
+- **Skin propia más tarde:** quien vaya a hacerse la suya se inscribe con la skin "Skin pendiente".
+  Su tarjeta sale con el logo y "Skin en preparación". Cuando se cambie la skin en su inscripción,
+  el bot publica otra tarjeta: "estrena skin". Para no avisar de los cambios: `"avisar_cambio_skin": false`.
 - Quitar la tarjeta y volver a la ficha de texto: `"tarjeta": false` en `config.json`.
 - Quitar la imagen de la skin: `"imagen_skin": false`.
 - Cambiar el logo: sube otro PNG con fondo transparente como `recursos/logo.png`.

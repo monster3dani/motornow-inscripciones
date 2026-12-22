@@ -15,6 +15,8 @@
   "avisar_bajas": true,
   "imagen_skin": true,
   "tarjeta": true,
+  "avisar_cambio_skin": true,
+  "skin_pendiente": "pendiente",
   "solo_con_inscripcion_abierta": true,
 
   "canales": [
