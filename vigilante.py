@@ -240,10 +240,23 @@ def clave(p):
     return f"{p['piloto'].lower()}|{p['coche'].lower()}"
 
 
+def dorsal_de_skin(skin):
+    """El número que lleve el nombre de la skin: "73 Mar" → 73, "TSR 021 Ruben" → 21."""
+    m = re.search(r"(?<!\d)(\d{1,3})(?!\d)", skin or "")
+    if not m:
+        return ""
+    n = m.group(1)
+    return n.lstrip("0") or n
+
+
 def ficha_alta(camp, p, canal, total):
-    campos = [{"name": "👤 Piloto", "value": p["piloto"], "inline": True}]
+    campos = []
     if p["dorsal"]:
-        campos.append({"name": "#️⃣ Dorsal", "value": p["dorsal"], "inline": True})
+        campos.append({"name": "📝 Inscripción", "value": f"Nº {p['dorsal']}", "inline": True})
+    campos.append({"name": "👤 Piloto", "value": p["piloto"], "inline": True})
+    dorsal = dorsal_de_skin(p["skin"])
+    if dorsal:
+        campos.append({"name": "#️⃣ Dorsal", "value": dorsal, "inline": True})
     if p["equipo"]:
         campos.append({"name": "🛡️ Equipo", "value": p["equipo"], "inline": True})
     campos.append({"name": "🏎️ Coche", "value": p["coche"] or "—", "inline": True})
