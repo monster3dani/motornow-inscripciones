@@ -12,8 +12,15 @@
       "titulo": "DTM SERIES (MOTORNOW)"
     },
     "b6c570d1-b8c0-411d-b36a-8712afbe550f": {
-      "inscritos": [],
-      "nombres": {},
+      "inscritos": [
+        "dani martinez|formula americas 2020"
+      ],
+      "nombres": {
+        "dani martinez|formula americas 2020": {
+          "coche": "Formula Americas 2020",
+          "piloto": "Dani Martinez"
+        }
+      },
       "titulo": "FAM SERIES (MOTORNOW)"
     },
     "ef74ccfe-1d0b-4cc4-9626-bf7e3a9cdaba": {
