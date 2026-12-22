@@ -18,7 +18,8 @@
       "nombres": {
         "dani martinez|formula americas 2020": {
           "coche": "Formula Americas 2020",
-          "piloto": "Dani Martinez"
+          "piloto": "Dani Martinez",
+          "skin": "73 Mar"
         }
       },
       "titulo": "FAM SERIES (MOTORNOW)"
@@ -40,47 +41,58 @@
       "nombres": {
         "arnau bardina|genesis gmr-001 lmdh 2026": {
           "coche": "Genesis GMR-001 LMDh 2026",
-          "piloto": "Arnau Bardina"
+          "piloto": "Arnau Bardina",
+          "skin": "Genesis Magma 21"
         },
         "cesar matarin|genesis gmr-001 lmdh 2026": {
           "coche": "Genesis GMR-001 LMDh 2026",
-          "piloto": "Cesar Matarin"
+          "piloto": "Cesar Matarin",
+          "skin": "Genesis Magma 99"
         },
         "dani martinez|aston martin valkyrie '25 - lmdh": {
           "coche": "Aston Martin Valkyrie '25 - LMDh",
-          "piloto": "Dani Martinez"
+          "piloto": "Dani Martinez",
+          "skin": "Skin73 Dmartinez"
         },
         "eric fructuoso|acf hy - cadillac v-series r lmdh 2023": {
           "coche": "ACF HY - Cadillac V-Series R LMDh 2023",
-          "piloto": "Eric Fructuoso"
+          "piloto": "Eric Fructuoso",
+          "skin": "N2 2"
         },
         "fali|acf hy - porsche 963 lmdh 2023": {
           "coche": "ACF HY - Porsche 963 LMDh 2023",
-          "piloto": "Fali"
+          "piloto": "Fali",
+          "skin": "Skin03"
         },
         "fernando moron|acf hy - bmw m hybrid v8 lmdh 2024": {
           "coche": "ACF HY - BMW M Hybrid V8 LMDh 2024",
-          "piloto": "Fernando Moron"
+          "piloto": "Fernando Moron",
+          "skin": "Skin0"
         },
         "hugo gómez|aston martin valkyrie '25 - lmdh": {
           "coche": "Aston Martin Valkyrie '25 - LMDh",
-          "piloto": "Hugo Gómez"
+          "piloto": "Hugo Gómez",
+          "skin": "Skin1"
         },
         "iker|toyota tr010 lmh 2026": {
           "coche": "Toyota TR010 LMH 2026",
-          "piloto": "Iker"
+          "piloto": "Iker",
+          "skin": "7"
         },
         "jose fructuoso|acf hy - cadillac v-series r lmdh 2023": {
           "coche": "ACF HY - Cadillac V-Series R LMDh 2023",
-          "piloto": "Jose Fructuoso"
+          "piloto": "Jose Fructuoso",
+          "skin": "N2 33"
         },
         "jose ramón garcía|toyota tr010 lmh 2026": {
           "coche": "Toyota TR010 LMH 2026",
-          "piloto": "Jose Ramón garcía"
+          "piloto": "Jose Ramón garcía",
+          "skin": "Crt Xv 88"
         },
         "víctor gabriel|acf hy - ferrari 499p lmh 2023": {
           "coche": "ACF HY - Ferrari 499P LMH 2023",
-          "piloto": "Víctor Gabriel"
+          "piloto": "Víctor Gabriel",
+          "skin": "Skin07"
         }
       },
       "titulo": "MP-H ELITE SERIES (MOTORNOW)"
