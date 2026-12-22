@@ -522,6 +522,18 @@ class Discord:
                 time.sleep(1.0)
                 return True
             except Exception as e:  # noqa: BLE001
+                if fichero:
+                    log(f"  ! El bot no pudo publicar con imagen ({e}); pruebo sin imagen "
+                        "(¿le falta el permiso Adjuntar archivos?)")
+                    sin_img = json.loads(json.dumps(datos))
+                    sin_img["embeds"][0].pop("image", None)
+                    sin_img.pop("attachments", None)
+                    try:
+                        self._api("POST", f"/channels/{canal_id}/messages", sin_img)
+                        time.sleep(1.0)
+                        return True
+                    except Exception as e2:  # noqa: BLE001
+                        e = e2
                 log(f"  ! El bot no pudo publicar ({e}); pruebo con el webhook")
         if self.webhook:
             return enviar_discord(self.webhook, payload, fichero)
