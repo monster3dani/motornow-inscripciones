@@ -297,15 +297,13 @@ def ficha_tarjeta(camp, p, canal, total, skin_img):
     except Exception as e:  # noqa: BLE001
         log(f"  ! Falló la tarjeta ({e}); uso la ficha normal")
         return None
+    # Imagen suelta, sin ficha alrededor: Discord la enseña más grande.
+    # Los < > del enlace evitan que Discord añada una vista previa debajo.
     payload = {
         "username": "MotorNow Inscripciones",
-        "embeds": [{
-            "title": f"{canal.get('emoji', '🏁')} Nuevo piloto inscrito: {p['piloto']}",
-            "description": f"**[{camp['titulo']}]({camp['url']})**",
-            "color": color_int(canal.get("color", "#FF3700")),
-            "footer": {"text": "Inscríbete tú también desde el enlace del campeonato"},
-            "timestamp": dt.datetime.now(dt.timezone.utc).isoformat(),
-        }],
+        "content": f"{canal.get('emoji', '🏁')} **Nuevo piloto inscrito** · "
+                   f"[Inscríbete tú también](<{camp['url']}>)",
+        "allowed_mentions": {"parse": []},
     }
     return payload, (png, "tarjeta.png")
 
@@ -558,7 +556,8 @@ class Discord:
     def enviar(self, payload, canal_id, fichero=None, alternativa=None):
         if fichero:
             payload = json.loads(json.dumps(payload))
-            payload["embeds"][0]["image"] = {"url": f"attachment://{fichero[1]}"}
+            if payload.get("embeds"):
+                payload["embeds"][0]["image"] = {"url": f"attachment://{fichero[1]}"}
             payload["attachments"] = [{"id": 0, "filename": fichero[1]}]
         if canal_id and self.token:
             datos = {k: v for k, v in payload.items() if k != "username"}
@@ -574,7 +573,8 @@ class Discord:
                         sin_img = {k: v for k, v in alternativa.items() if k != "username"}
                     else:
                         sin_img = json.loads(json.dumps(datos))
-                        sin_img["embeds"][0].pop("image", None)
+                        for emb in sin_img.get("embeds", []):
+                            emb.pop("image", None)
                         sin_img.pop("attachments", None)
                     try:
                         self._api("POST", f"/channels/{canal_id}/messages", sin_img)
