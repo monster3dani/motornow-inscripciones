@@ -672,6 +672,11 @@ def main():
         canal = elegir_canal(camp["titulo"], cfg)  # emoji y color de la ficha
         actuales = {clave(p): p for p in camp["inscritos"]}
         log(f"- {camp['titulo']}: {len(actuales)} inscritos, {camp['libres']} libres")
+        # Solicitudes enviadas que aún no están en la lista de inscritos (pendientes o rechazadas)
+        dentro = {p["piloto"].lower() for p in camp["inscritos"]}
+        for r in camp["registros"]:
+            if r["piloto"].lower() not in dentro:
+                log(f"  ? solicitud sin plaza: {r['piloto']} ({r['coche']}) · estado: {r['estado'] or 'desconocido'}")
 
         nuevo_sin_publicar = primera_ejecucion or base in servidores_nuevos
         if previo is None and nuevo_sin_publicar and not cfg.get("primera_vez_publicar_existentes", False):
