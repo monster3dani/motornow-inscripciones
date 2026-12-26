@@ -9,7 +9,8 @@
     "849bc665-62ad-49e4-8ac0-b678acb33748": {
       "inscritos": [
         "cesar matarin|t5 bayro 2015",
-        "dani martinez|t5 bayro 2015"
+        "dani martinez|t5 bayro 2015",
+        "roberto peña|t5 aura 2015"
       ],
       "nombres": {
         "cesar matarin|t5 bayro 2015": {
@@ -21,6 +22,11 @@
           "coche": "T5 Bayro 2015",
           "piloto": "Dani Martinez",
           "skin": "Skin Pendiente"
+        },
+        "roberto peña|t5 aura 2015": {
+          "coche": "T5 Aura 2015",
+          "piloto": "Roberto Peña",
+          "skin": "Aura 05"
         }
       },
       "titulo": "DTM SERIES (MOTORNOW)"
