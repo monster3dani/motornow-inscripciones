@@ -7,8 +7,16 @@
       "titulo": "F1 MOTORNOW"
     },
     "849bc665-62ad-49e4-8ac0-b678acb33748": {
-      "inscritos": [],
-      "nombres": {},
+      "inscritos": [
+        "dani martinez|t5 bayro 2015"
+      ],
+      "nombres": {
+        "dani martinez|t5 bayro 2015": {
+          "coche": "T5 Bayro 2015",
+          "piloto": "Dani Martinez",
+          "skin": "Skin Pendiente"
+        }
+      },
       "titulo": "DTM SERIES (MOTORNOW)"
     },
     "b6c570d1-b8c0-411d-b36a-8712afbe550f": {
