@@ -2,8 +2,16 @@
   "bot_conectado": true,
   "campeonatos": {
     "532557d3-df77-4089-a655-bb5959813772": {
-      "inscritos": [],
-      "nombres": {},
+      "inscritos": [
+        "john peter|ferrari f138"
+      ],
+      "nombres": {
+        "john peter|ferrari f138": {
+          "coche": "Ferrari F138",
+          "piloto": "JOHN PETER",
+          "skin": "00 Official"
+        }
+      },
       "titulo": "F1 MOTORNOW"
     },
     "849bc665-62ad-49e4-8ac0-b678acb33748": {
