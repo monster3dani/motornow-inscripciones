@@ -71,6 +71,7 @@
         "fali|chevrolet corvette c7 safety car",
         "hugo gómez caride|formula americas 2020",
         "ismi contreras|formula americas 2020",
+        "john peter|formula americas 2020",
         "víctor gabriel|formula americas 2020"
       ],
       "nombres": {
@@ -103,6 +104,11 @@
           "coche": "Formula Americas 2020",
           "piloto": "Ismi Contreras",
           "skin": "00"
+        },
+        "john peter|formula americas 2020": {
+          "coche": "Formula Americas 2020",
+          "piloto": "JOHN PETER",
+          "skin": "Tsr 80 Franfuentes"
         },
         "víctor gabriel|formula americas 2020": {
           "coche": "Formula Americas 2020",
