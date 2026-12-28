@@ -24,6 +24,7 @@
         "hugo gómez caride|t5 aura 2015",
         "ismi contreras|t5 bayro 2015",
         "john peter|t5 aura 2015",
+        "jose ramón garcía|t5 maures 2015",
         "roberto peña|t5 aura 2015",
         "víctor gabriel|t5 aura 2015"
       ],
@@ -67,6 +68,11 @@
           "coche": "T5 Aura 2015",
           "piloto": "John Peter",
           "skin": "2018 Duval 28"
+        },
+        "jose ramón garcía|t5 maures 2015": {
+          "coche": "T5 Maures 2015",
+          "piloto": "Jose Ramón garcía",
+          "skin": "2018 Mortara Brandshatch"
         },
         "roberto peña|t5 aura 2015": {
           "coche": "T5 Aura 2015",
