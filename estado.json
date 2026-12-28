@@ -57,6 +57,7 @@
     },
     "b6c570d1-b8c0-411d-b36a-8712afbe550f": {
       "inscritos": [
+        "alvaro alonso|formula americas 2020",
         "cesar matarin|formula americas 2020",
         "dani martinez|formula americas 2020",
         "fali|chevrolet corvette c7 safety car",
@@ -65,6 +66,11 @@
         "víctor gabriel|formula americas 2020"
       ],
       "nombres": {
+        "alvaro alonso|formula americas 2020": {
+          "coche": "Formula Americas 2020",
+          "piloto": "Alvaro Alonso",
+          "skin": "09"
+        },
         "cesar matarin|formula americas 2020": {
           "coche": "Formula Americas 2020",
           "piloto": "Cesar Matarin",
