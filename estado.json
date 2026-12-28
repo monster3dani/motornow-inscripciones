@@ -21,7 +21,7 @@
         "dani martinez|t5 bayro 2015",
         "eric canet|t5 maures 2015",
         "fali c@rrasco|t5 maures 2015",
-        "fernando moron|t5 bayro 2015",
+        "fernando moron|t5 maures 2015",
         "hugo gómez caride|t5 aura 2015",
         "ismi contreras|t5 bayro 2015",
         "john peter|t5 aura 2015",
@@ -55,10 +55,10 @@
           "piloto": "Fali C@rrasco",
           "skin": "2018 Auer"
         },
-        "fernando moron|t5 bayro 2015": {
-          "coche": "T5 Bayro 2015",
+        "fernando moron|t5 maures 2015": {
+          "coche": "T5 Maures 2015",
           "piloto": "Fernando Moron",
-          "skin": "2018 Zanardi"
+          "skin": "Maures 94"
         },
         "hugo gómez caride|t5 aura 2015": {
           "coche": "T5 Aura 2015",
