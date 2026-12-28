@@ -81,6 +81,7 @@
         "cesar matarin|formula americas 2020",
         "dani martinez|formula americas 2020",
         "fali|chevrolet corvette c7 safety car",
+        "fernando moron|formula americas 2020",
         "hugo gómez caride|formula americas 2020",
         "ismi contreras|formula americas 2020",
         "juan pedro|formula americas 2020",
@@ -106,6 +107,11 @@
           "coche": "Chevrolet Corvette C7 Safety Car",
           "piloto": "Fali",
           "skin": "Corvette Fam Cian"
+        },
+        "fernando moron|formula americas 2020": {
+          "coche": "Formula Americas 2020",
+          "piloto": "Fernando Moron",
+          "skin": "04"
         },
         "hugo gómez caride|formula americas 2020": {
           "coche": "Formula Americas 2020",
