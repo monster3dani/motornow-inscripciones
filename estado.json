@@ -31,7 +31,7 @@
         "ismi contreras|t5 bayro 2015",
         "jose ramón garcía|t5 maures 2015",
         "roberto peña|t5 aura 2015",
-        "víctor gabriel|t5 aura 2015"
+        "victor gabriel|t5 aura 2015"
       ],
       "nombres": {
         "arnau.b|t5 aura 2015": {
@@ -84,9 +84,9 @@
           "piloto": "Roberto Peña",
           "skin": "Aura 05"
         },
-        "víctor gabriel|t5 aura 2015": {
+        "victor gabriel|t5 aura 2015": {
           "coche": "T5 Aura 2015",
-          "piloto": "Víctor Gabriel",
+          "piloto": "Victor Gabriel",
           "skin": "Aura 17"
         }
       },
