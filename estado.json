@@ -1,4 +1,9 @@
 {
+  "bienvenida": {
+    "actuales_hecho": false,
+    "corte": "2026-12-29T15:55:45.667601+00:00",
+    "leido": "1587499376488480768"
+  },
   "bot_conectado": true,
   "campeonatos": {
     "532557d3-df77-4089-a655-bb5959813772": {
