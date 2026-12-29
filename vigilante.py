@@ -25,6 +25,8 @@ import urllib.parse
 import urllib.request
 from html.parser import HTMLParser
 
+import bienvenida
+
 AQUI = os.path.dirname(os.path.abspath(__file__))
 CONFIG = os.path.join(AQUI, "config.json")
 ESTADO = os.path.join(AQUI, "estado.json")
@@ -470,6 +472,7 @@ class Discord:
         self.token = os.environ.get("DISCORD_BOT_TOKEN", "").strip()
         self.webhook = os.environ.get("WEBHOOK_INSCRIPCIONES", "").strip()
         self.canales = None       # [(id, nombre)] de la categoría de inscripciones
+        self._servidor = None
         self.general = None       # id del canal general (inscribete)
 
     def _api(self, metodo, ruta, datos=None, fichero=None):
@@ -522,17 +525,24 @@ class Discord:
         except Exception as e:  # noqa: BLE001
             log(f"  ! No pude hacer la conexión inicial del bot: {e}")
 
-    def _cargar_canales(self):
-        if self.canales is not None:
-            return
-        self.canales = []
-        self._conectar_una_vez()
+    def servidor(self):
+        if self._servidor:
+            return self._servidor
         servidor = str(self.cfg.get("discord_servidor_id") or os.environ.get("DISCORD_SERVIDOR_ID", "")).strip()
         if not servidor:
             guilds = self._api("GET", "/users/@me/guilds")
             if len(guilds) != 1:
                 raise RuntimeError("El bot está en varios servidores: pon discord_servidor_id en config.json")
             servidor = guilds[0]["id"]
+        self._servidor = servidor
+        return servidor
+
+    def _cargar_canales(self):
+        if self.canales is not None:
+            return
+        self.canales = []
+        self._conectar_una_vez()
+        servidor = self.servidor()
         todos = self._api("GET", f"/guilds/{servidor}/channels")
         nombre_cat = normalizar(self.cfg.get("categoria_inscripciones", "INSCRIPCIONES")).strip()
         cats = {c["id"] for c in todos if c.get("type") == 4 and nombre_cat in normalizar(c["name"])}
@@ -749,6 +759,12 @@ def main():
         nombres = {k: v for k, v in nombres.items() if k in publicados}
         estado["campeonatos"][cid] = {"titulo": camp["titulo"], "inscritos": sorted(publicados),
                                       "nombres": nombres}
+
+    if not simulacion:
+        try:  # si esto falla, las inscripciones siguen funcionando igual
+            bienvenida.revisar(discord, cfg, estado, log, normalizar)
+        except Exception as e:  # noqa: BLE001
+            log(f"! Bienvenida: {e}")
 
     estado["servidores_vistos"] = sorted(vistos | {b for b in servidores})
     # Marca diaria: mantiene vivo el repositorio para que GitHub no pare el horario

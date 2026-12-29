@@ -19,6 +19,12 @@
   "skin_pendiente": "pendiente",
   "solo_con_inscripcion_abierta": true,
 
+  "bienvenida": {
+    "activo": true,
+    "canal": "presentate",
+    "rol": "PILOTO"
+  },
+
   "canales": [
     {
       "nombre": "F1",

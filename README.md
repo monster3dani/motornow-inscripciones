@@ -88,6 +88,12 @@ y la imagen de la skin a la derecha (si el servidor la tiene; si no, el logo).
 - Cambiar el logo: sube otro PNG con fondo transparente como `recursos/logo.png`.
 - Al bot le hace falta el permiso **Adjuntar archivos** en los canales de inscripciones.
 
+## Rol PILOTO al presentarse
+- La primera vez se da `PILOTO` a todos los que ya estaban. Después, solo a quien publique en el canal de presentaciones.
+- El bot necesita: permiso **Gestionar roles**, su rol por encima de `PILOTO`, **Server Members Intent** y ver el canal de presentaciones. Si falta algo, lo dice en el registro y espera.
+- Si le quitas `PILOTO` a alguien a mano, no se lo devuelve salvo que publique otra presentación.
+- Para apagarlo: `"activo": false` en `"bienvenida"`, dentro de `config.json`.
+
 ## Si algo falla
 - **Sale en rojo ❌:** abre la ejecución y mira las líneas con `!`.
   - *"No se pudo leer..." con un error de certificado (SSL):* en Settings →
