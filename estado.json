@@ -102,6 +102,7 @@
         "hugo gómez caride|formula americas 2020",
         "ismi contreras|formula americas 2020",
         "juan pedro|formula americas 2020",
+        "vicente fernández|formula americas 2020",
         "víctor gabriel|formula americas 2020"
       ],
       "nombres": {
@@ -144,6 +145,11 @@
           "coche": "Formula Americas 2020",
           "piloto": "Juan Pedro",
           "skin": "Tsr 14 Eddy"
+        },
+        "vicente fernández|formula americas 2020": {
+          "coche": "Formula Americas 2020",
+          "piloto": "Vicente Fernández",
+          "skin": "12"
         },
         "víctor gabriel|formula americas 2020": {
           "coche": "Formula Americas 2020",
