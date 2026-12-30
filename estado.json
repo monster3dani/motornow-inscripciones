@@ -29,6 +29,7 @@
         "fernando moron|t5 maures 2015",
         "hugo gómez caride|t5 aura 2015",
         "jose ramón garcía|t5 maures 2015",
+        "motornow tv|uds s2 bmw m3 g80 competiton safety car",
         "roberto peña|t5 aura 2015",
         "victor gabriel|t5 aura 2015"
       ],
@@ -72,6 +73,11 @@
           "coche": "T5 Maures 2015",
           "piloto": "Jose Ramón garcía",
           "skin": "2018 Mortara Brandshatch"
+        },
+        "motornow tv|uds s2 bmw m3 g80 competiton safety car": {
+          "coche": "UDS S2 BMW M3 G80 Competiton SAFETY CAR",
+          "piloto": "MotorNow TV",
+          "skin": "Bmw Dtm Sc"
         },
         "roberto peña|t5 aura 2015": {
           "coche": "T5 Aura 2015",
