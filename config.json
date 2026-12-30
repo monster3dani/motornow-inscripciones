@@ -25,7 +25,7 @@
     "rol": "PILOTO",
     "solo_visibles": ["bienvenido", "bienvenido presentate"],
     "rol_nuevo": "invitado",
-    "auditar": true
+    "auditar": false
   },
 
   "canales": [
