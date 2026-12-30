@@ -187,6 +187,25 @@ def auditar(discord, cfg, log, normalizar):
     log("Auditoría: un nuevo vería tras cerrar: " + nom([x for x in canales if ve(x, nuevo, tras)]))
     log("Auditoría: un piloto perdería: " + nom(
         [x for x in canales if ve(x, piloto, ahora) and not ve(x, piloto, tras)]))
+    cats = {x["id"]: x["name"] for x in discord._api("GET", f"/guilds/{s}/channels") if x["type"] == 4}
+    for x in canales:
+        ows = []
+        for o in x.get("permission_overwrites", []):
+            if o["type"] == 1:
+                quien = "(usuario)"
+            else:
+                quien = roles.get(o["id"], {}).get("name", "?")
+            a, d = int(o["allow"]), int(o["deny"])
+            t = ("+ver" if a & ver else "-ver" if d & ver else "") + \
+                ("+esc" if a & (1 << 11) else "-esc" if d & (1 << 11) else "")
+            if t:
+                ows.append(f"{quien}:{t}")
+        log(f"Detalle: {cats.get(x.get('parent_id'), '-')} / {x['name']} t{x['type']} nuevo="
+            f"{int(ve(x, nuevo, ahora))}{int(ve(x, nuevo, tras))} | {' '.join(ows)}")
+    yo = discord._api("GET", "/users/@me")["id"]
+    mis = discord._api("GET", f"/guilds/{s}/members/{yo}")["roles"]
+    log(f"Detalle: posiciones invitado={roles[inv]['position'] if inv else 0} piloto={roles[pil]['position']}"
+        f" bot={max([roles[i]['position'] for i in mis] or [0])}")
     for m in _miembros(discord, s).values():
         if m["user"].get("bot"):
             antes = [x for x in canales if ve(x, m["roles"], ahora, m["user"]["id"])]
