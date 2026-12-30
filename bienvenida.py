@@ -168,7 +168,35 @@ def auditar(discord, cfg, log, normalizar):
     log(f"Entrada: sin rol se ven {sum(bool(puede(x, base) & ver) for x in canales)} de {len(canales)} canales; "
         f"si everyone no tuviera Ver canales, {sum(bool(p & ver) for p in sin)}, "
         f"y se podría escribir en {sum(bool(p & ver and p & esc) for p in sin)}")
+    pil = next((i for i, r in roles.items() if normalizar(r["name"]) == normalizar(c.get("rol", "PILOTO"))), None)
     miembros = _miembros(discord, s)
+
+    def ve(x, suyos, uid=None):
+        p = base
+        for i in suyos:
+            p |= int(roles[i]["permissions"])
+        if p & ADMIN:
+            return True
+        p = puede(x, p)
+        ow = {o["id"]: o for o in x.get("permission_overwrites", [])}
+        no = si = 0
+        for i in suyos:
+            if i in ow:
+                no |= int(ow[i]["deny"])
+                si |= int(ow[i]["allow"])
+        p = p & ~no | si
+        if uid in ow:
+            p = p & ~int(ow[uid]["deny"]) | int(ow[uid]["allow"])
+        return bool(p & ver)
+
+    if pil:
+        log(f"Entrada: ahora ve sin rol {sum(ve(x, []) for x in canales)} · con PILOTO "
+            f"{sum(ve(x, [pil]) for x in canales)} de {len(canales)} canales")
+    for m in miembros.values():
+        if m["user"].get("bot"):
+            n = sum(ve(x, m["roles"], m["user"]["id"]) for x in canales)
+            if n < len(canales):
+                log(f"Entrada: el bot {m['user']['username']} ve {n} de {len(canales)}")
     yo = discord._api("GET", "/users/@me")["id"]
     mis = miembros[yo]["roles"]
     log(f"Entrada: posiciones del bot {sorted(roles[i]['position'] for i in mis)}")
@@ -186,3 +214,48 @@ def auditar(discord, cfg, log, normalizar):
             log("Entrada: MEE6 " + ", ".join(
                 f"[{r['name']} pos {r['position']} admin {bool(int(r['permissions']) & ADMIN)} "
                 f"gestiona {bool(int(r['permissions']) & GESTIONAR_ROLES)}]" for r in suyos))
+
+
+def ocultar(discord, cfg, estado, log, normalizar):
+    """Una sola vez: quita a everyone 'Ver canal' en todo menos en los canales de entrada."""
+    c = cfg.get("bienvenida") or {}
+    visibles = c.get("solo_visibles")
+    memo = estado.setdefault("bienvenida", {})
+    if not visibles or not discord.token or memo.get("ocultados") is not None:
+        return
+    ver = 1 << 10
+    s = discord.servidor()
+    roles = {r["id"]: r for r in discord._api("GET", f"/guilds/{s}/roles")}
+    pil = [r for r in roles.values() if normalizar(r["name"]) == normalizar(c.get("rol", "PILOTO"))]
+    if int(roles[s]["permissions"]) & ver or len(pil) != 1 or not int(pil[0]["permissions"]) & ver:
+        log("Ocultar: antes hay que quitar 'Ver canales' a everyone y dárselo a PILOTO. No toco nada.")
+        return
+    pil = pil[0]["id"]
+    canales = [x for x in discord._api("GET", f"/guilds/{s}/channels") if x["type"] != 4]
+    quedan = [x for x in canales if normalizar(x["name"]).strip() in visibles]
+    if len(quedan) != len(visibles):
+        log(f"Ocultar: encuentro {len(quedan)} canales de entrada y esperaba {len(visibles)}. No toco nada.")
+        return
+    tocar = []
+    for x in canales:
+        ow = {o["id"]: o for o in x.get("permission_overwrites", [])}
+        if x in quedan or s not in ow or not int(ow[s]["allow"]) & ver:
+            continue
+        if pil in ow and int(ow[pil]["deny"]) & ver:
+            continue
+        tocar.append((x, ow[s]))
+    if len(tocar) > 15:
+        log(f"Ocultar: serían {len(tocar)} canales, más de lo previsto. No toco nada.")
+        return
+    copia, fallos = {}, 0
+    for x, o in tocar:
+        try:
+            discord._api("PUT", f"/channels/{x['id']}/permissions/{s}",
+                         {"type": 0, "allow": str(int(o["allow"]) & ~ver), "deny": o["deny"]})
+            copia[x["id"]] = [o["allow"], o["deny"]]
+            time.sleep(float(c.get("pausa", 1.0)))
+        except RuntimeError as e:
+            fallos += 1
+            log(f"Ocultar: ! {x['name']}: {e}")
+    memo["ocultados"] = copia
+    log(f"Ocultar: {len(copia)} canales cambiados, {fallos} sin poder cambiar")

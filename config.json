@@ -23,6 +23,7 @@
     "activo": true,
     "canal": "presentate",
     "rol": "PILOTO",
+    "solo_visibles": ["bienvenido", "bienvenido presentate"],
     "rol_nuevo": "invitado",
     "auditar": true
   },

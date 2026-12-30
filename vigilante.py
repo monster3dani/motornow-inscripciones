@@ -763,6 +763,7 @@ def main():
     if not simulacion:
         try:  # si esto falla, las inscripciones siguen funcionando igual
             bienvenida.revisar(discord, cfg, estado, log, normalizar)
+            bienvenida.ocultar(discord, cfg, estado, log, normalizar)
             bienvenida.auditar(discord, cfg, log, normalizar)
         except Exception as e:  # noqa: BLE001
             log(f"! Bienvenida: {e}")
