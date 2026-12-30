@@ -24,7 +24,7 @@
     "canal": "presentate",
     "rol": "PILOTO",
     "rol_nuevo": "invitado",
-    "auditar": true
+    "auditar": false
   },
 
   "canales": [
