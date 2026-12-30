@@ -140,75 +140,43 @@ def revisar(discord, cfg, estado, log, normalizar):
     log(f"Bienvenida: {nuevos} presentaciones nuevas · {con} de {len(personas)} personas tienen {nombre_rol}")
 
 
+
 def auditar(discord, cfg, log, normalizar):
-    """Solo lee: dice qué canales vería un recién llegado y un piloto, ahora y después de cerrar."""
+    """Solo lee, y no escribe nombres de canales. Comprueba el estado de la entrada."""
     c = cfg.get("bienvenida") or {}
     if not c.get("auditar") or not discord.token:
         return
-    ver = 1 << 10
+    ver, esc, hist = 1 << 10, 1 << 11, 1 << 16
     s = discord.servidor()
     roles = {r["id"]: r for r in discord._api("GET", f"/guilds/{s}/roles")}
-    por = lambda n: next((r["id"] for r in roles.values() if normalizar(r["name"]) == normalizar(n)), None)  # noqa: E731
-    pil, inv = por(c.get("rol", "PILOTO")), por(c.get("rol_nuevo", "invitado"))
     canales = [x for x in discord._api("GET", f"/guilds/{s}/channels") if x["type"] != 4]
-    ahora = {i: int(r["permissions"]) for i, r in roles.items()}
-    tras = dict(ahora)
-    for i in (s, inv):
-        if i:
-            tras[i] &= ~ver
-    if pil:
-        tras[pil] |= ver
+    base = int(roles[s]["permissions"])
 
-    def ve(canal, suyos, base, uid=None):
-        suyos = set(suyos) | {s}
-        p = 0
-        for i in suyos:
-            p |= base.get(i, 0)
-        if p & ADMIN:
-            return True
-        ow = {o["id"]: o for o in canal.get("permission_overwrites", [])}
-        if s in ow:
-            p = p & ~int(ow[s]["deny"]) | int(ow[s]["allow"])
-        no = si = 0
-        for i in suyos - {s}:
-            if i in ow:
-                no |= int(ow[i]["deny"])
-                si |= int(ow[i]["allow"])
-        p = p & ~no | si
-        if uid in ow:
-            p = p & ~int(ow[uid]["deny"]) | int(ow[uid]["allow"])
-        return bool(p & ver)
-
-    nom = lambda l: ", ".join(x["name"] for x in l) or "ninguno"  # noqa: E731
-    log(f"Auditoría: Ver canales → everyone {bool(ahora[s] & ver)} · invitado "
-        f"{bool(ahora.get(inv, 0) & ver) if inv else 'no existe'} · piloto {bool(ahora.get(pil, 0) & ver)}")
-    nuevo, piloto = {inv} - {None}, {inv, pil} - {None}
-    log(f"Auditoría: un nuevo ve ahora {sum(ve(x, nuevo, ahora) for x in canales)} de {len(canales)} canales")
-    log("Auditoría: un nuevo vería tras cerrar: " + nom([x for x in canales if ve(x, nuevo, tras)]))
-    log("Auditoría: un piloto perdería: " + nom(
-        [x for x in canales if ve(x, piloto, ahora) and not ve(x, piloto, tras)]))
-    cats = {x["id"]: x["name"] for x in discord._api("GET", f"/guilds/{s}/channels") if x["type"] == 4}
-    for x in canales:
-        ows = []
+    def puede(x, p):
         for o in x.get("permission_overwrites", []):
-            if o["type"] == 1:
-                quien = "(usuario)"
-            else:
-                quien = roles.get(o["id"], {}).get("name", "?")
-            a, d = int(o["allow"]), int(o["deny"])
-            t = ("+ver" if a & ver else "-ver" if d & ver else "") + \
-                ("+esc" if a & (1 << 11) else "-esc" if d & (1 << 11) else "")
-            if t:
-                ows.append(f"{quien}:{t}")
-        log(f"Detalle: {cats.get(x.get('parent_id'), '-')} / {x['name']} t{x['type']} nuevo="
-            f"{int(ve(x, nuevo, ahora))}{int(ve(x, nuevo, tras))} | {' '.join(ows)}")
+            if o["id"] == s:
+                p = p & ~int(o["deny"]) | int(o["allow"])
+        return p
+
+    for i, n in enumerate(("bienvenido", "presentate", "normativa"), 1):
+        for x in canales:
+            t = normalizar(x["name"]).strip()
+            if t == n or (n != "bienvenido" and n in t):
+                p = puede(x, base)
+                log(f"Entrada {i}: ver {bool(p & ver)} · escribir {bool(p & esc)} · historial {bool(p & hist)}")
+    sin = [puede(x, base & ~ver) for x in canales]
+    log(f"Entrada: sin rol se ven {sum(bool(puede(x, base) & ver) for x in canales)} de {len(canales)} canales; "
+        f"si everyone no tuviera Ver canales, {sum(bool(p & ver) for p in sin)}, "
+        f"y se podría escribir en {sum(bool(p & ver and p & esc) for p in sin)}")
+    miembros = _miembros(discord, s)
     yo = discord._api("GET", "/users/@me")["id"]
-    mis = discord._api("GET", f"/guilds/{s}/members/{yo}")["roles"]
-    log(f"Detalle: posiciones invitado={roles[inv]['position'] if inv else 0} piloto={roles[pil]['position']}"
-        f" bot={max([roles[i]['position'] for i in mis] or [0])}")
-    for m in _miembros(discord, s).values():
-        if m["user"].get("bot"):
-            antes = [x for x in canales if ve(x, m["roles"], ahora, m["user"]["id"])]
-            quita = [x for x in antes if not ve(x, m["roles"], tras, m["user"]["id"])]
-            if quita:
-                log(f"Auditoría: el bot {m['user']['username']} dejaría de ver {len(quita)} de {len(antes)} canales")
+    mis = miembros[yo]["roles"]
+    log(f"Entrada: posiciones del bot {sorted(roles[i]['position'] for i in mis)}")
+    personas = [m for m in miembros.values() if not m["user"].get("bot")]
+    for n in ("invitado", "PILOTO"):
+        for r in roles.values():
+            if normalizar(r["name"]) == normalizar(n):
+                p = int(r["permissions"])
+                log(f"Entrada: {n} posición {r['position']} · ver {bool(p & ver)} · permisos delicados "
+                    f"{[b for b in range(53) if p & PELIGROSOS & 1 << b]} · lo tienen "
+                    f"{sum(r['id'] in m['roles'] for m in personas)} de {len(personas)} · el bot {r['id'] in mis}")
