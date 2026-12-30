@@ -96,7 +96,6 @@
         "hugo gómez caride|formula americas 2020",
         "ismi contreras|formula americas 2020",
         "juan pedro|formula americas 2020",
-        "motornow tv|chevrolet corvette c7 safety car",
         "vicente fernández|formula americas 2020",
         "víctor gabriel|formula americas 2020"
       ],
@@ -140,11 +139,6 @@
           "coche": "Formula Americas 2020",
           "piloto": "Juan Pedro",
           "skin": "Tsr 14 Eddy"
-        },
-        "motornow tv|chevrolet corvette c7 safety car": {
-          "coche": "Chevrolet Corvette C7 Safety Car",
-          "piloto": "MotorNow TV",
-          "skin": "Corvette Fam Cian"
         },
         "vicente fernández|formula americas 2020": {
           "coche": "Formula Americas 2020",
