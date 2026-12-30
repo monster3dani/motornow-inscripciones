@@ -28,7 +28,6 @@
         "fali c@rrasco|t5 maures 2015",
         "fernando moron|t5 maures 2015",
         "hugo gómez caride|t5 aura 2015",
-        "ismi contreras|t5 bayro 2015",
         "jose ramón garcía|t5 maures 2015",
         "roberto peña|t5 aura 2015",
         "victor gabriel|t5 aura 2015"
@@ -68,11 +67,6 @@
           "coche": "T5 Aura 2015",
           "piloto": "Hugo Gómez Caride",
           "skin": "Aura 05"
-        },
-        "ismi contreras|t5 bayro 2015": {
-          "coche": "T5 Bayro 2015",
-          "piloto": "Ismi Contreras",
-          "skin": "Skin Pendiente"
         },
         "jose ramón garcía|t5 maures 2015": {
           "coche": "T5 Maures 2015",
