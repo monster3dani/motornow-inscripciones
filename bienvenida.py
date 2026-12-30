@@ -30,7 +30,7 @@ def _miembros(discord, servidor):
         ultimo = max((m["user"]["id"] for m in tanda), key=int)
 
 
-def _presentaciones(discord, servidor, canal, desde):
+def _presentaciones(discord, servidor, canal, desde, textos=None):
     """[(id de la publicación, id del autor)] posteriores a `desde`, de vieja a nueva."""
     salida = {}
     if canal["type"] == 15:    # foro: cada presentación es una publicación
@@ -47,6 +47,8 @@ def _presentaciones(discord, servidor, canal, desde):
                 # solo mensajes escritos por personas (el aviso "X se ha unido" no cuenta)
                 if m.get("type") in (0, 19) and not m["author"].get("bot") and not m.get("webhook_id"):
                     salida[int(m["id"])] = m["author"]["id"]
+                    if textos is not None:
+                        textos[int(m["id"])] = m.get("content") or ""
             if len(tanda) < 100:
                 break
             marca = max(int(m["id"]) for m in tanda)
@@ -126,15 +128,40 @@ def revisar(discord, cfg, estado, log, normalizar):
         memo["actuales_hecho"] = len(quedan) <= MAX_POR_VEZ
         log(f"Bienvenida: {nombre_rol} para {dados} que ya estaban · quedan {len(quedan) - dados}")
 
-    nuevos = 0
-    for pub, autor in _presentaciones(discord, servidor, canal, int(memo["leido"])):
+    # Palabra clave contra los bots de spam. Solo se exige si el bot puede leer los mensajes.
+    palabra = normalizar(c.get("palabra", "")) if c.get("palabra") else ""
+    if palabra and canal["type"] == 15:
+        log("Bienvenida: la palabra clave solo funciona en canales de texto; no la pido")
+        palabra = ""
+    if palabra and not int(discord._api("GET", "/applications/@me").get("flags") or 0) & (3 << 18):
+        log("Bienvenida: palabra clave apagada hasta activar 'Message Content Intent'")
+        palabra = ""
+
+    nuevos = sin_palabra = 0
+    textos, pendientes = {}, {}
+    for pub, autor in _presentaciones(discord, servidor, canal, int(memo["leido"]), textos):
         if dados + nuevos >= MAX_POR_VEZ:
             break
         m = miembros.get(autor)
         if m and not m["user"].get("bot") and rol["id"] not in m["roles"]:
-            dar(autor)
-            nuevos += 1
+            if palabra and palabra not in normalizar(textos.get(pub, "")):
+                sin_palabra += 1
+                pendientes[autor] = pub
+            else:
+                dar(autor)
+                nuevos += 1
+                pendientes.pop(autor, None)
         memo["leido"] = str(pub)   # solo avanza si ha ido bien
+    for autor, pub in list(pendientes.items())[:5]:   # un solo aviso por persona y revisión
+        try:
+            discord._api("POST", f"/channels/{canal['id']}/messages", {
+                "content": c.get("aviso_palabra") or "Te falta la palabra clave. Está en el canal de bienvenida.",
+                "message_reference": {"message_id": str(pub), "fail_if_not_exists": False},
+                "allowed_mentions": {"parse": [], "replied_user": True}})
+        except RuntimeError as e:
+            log(f"Bienvenida: no pude avisar de la palabra clave ({e})")
+    if sin_palabra:
+        log(f"Bienvenida: {sin_palabra} mensajes sin la palabra clave")
     personas = [m for m in miembros.values() if not m["user"].get("bot")]
     con = sum(rol["id"] in m["roles"] for m in personas)
     log(f"Bienvenida: {nuevos} presentaciones nuevas · {con} de {len(personas)} personas tienen {nombre_rol}")

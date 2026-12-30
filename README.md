@@ -92,6 +92,7 @@ y la imagen de la skin a la derecha (si el servidor la tiene; si no, el logo).
 - La primera vez se da `PILOTO` a todos los que ya estaban. Después, solo a quien publique en el canal de presentaciones.
 - El bot necesita: permiso **Gestionar roles**, su rol por encima de `PILOTO`, **Server Members Intent** y ver el canal de presentaciones. Si falta algo, lo dice en el registro y espera.
 - Si le quitas `PILOTO` a alguien a mano, no se lo devuelve salvo que publique otra presentación.
+- Palabra clave: se cambia en `"palabra"` (vacía = no se pide). Necesita **Message Content Intent**.
 - Para apagarlo: `"activo": false` en `"bienvenida"`, dentro de `config.json`.
 
 ## Si algo falla

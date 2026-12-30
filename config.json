@@ -23,6 +23,8 @@
     "activo": true,
     "canal": "presentate",
     "rol": "PILOTO",
+    "palabra": "BOXES",
+    "aviso_palabra": "👋 ¡Hola! Para darte acceso te falta la **palabra clave**. La tienes en el canal de bienvenida: escribe aquí otro mensaje que la incluya.",
     "solo_visibles": ["bienvenido", "bienvenido presentate"],
     "rol_nuevo": "invitado",
     "auditar": false
