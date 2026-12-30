@@ -180,3 +180,9 @@ def auditar(discord, cfg, log, normalizar):
                 log(f"Entrada: {n} posición {r['position']} · ver {bool(p & ver)} · permisos delicados "
                     f"{[b for b in range(53) if p & PELIGROSOS & 1 << b]} · lo tienen "
                     f"{sum(r['id'] in m['roles'] for m in personas)} de {len(personas)} · el bot {r['id'] in mis}")
+    for m in miembros.values():
+        if m["user"].get("bot") and "mee6" in m["user"]["username"].lower():
+            suyos = sorted((roles[i] for i in m["roles"]), key=lambda r: -r["position"])
+            log("Entrada: MEE6 " + ", ".join(
+                f"[{r['name']} pos {r['position']} admin {bool(int(r['permissions']) & ADMIN)} "
+                f"gestiona {bool(int(r['permissions']) & GESTIONAR_ROLES)}]" for r in suyos))
